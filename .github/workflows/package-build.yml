@@ -1,5 +1,7 @@
 name: Package build
 
+# Retried on 2026-12-24 22:32 CST after the arm64 pool kept cancelling queued jobs.
+
 # Builds unsigned installers on GitHub-hosted runners and uploads them as workflow
 # artifacts. Nothing is published: every electron-builder invocation passes
 # --publish never, so the stablyai release feed configured in
