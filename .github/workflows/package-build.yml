@@ -47,10 +47,10 @@ jobs:
       matrix:
         include:
           # One Intel runner packages both macOS slices: the extra install fetches
-          # arm64 and x64 native modules, so the capacity-constrained arm64 pool is
-          # not needed at all.
+          # arm64 and x64 native modules. macos-13 is the oldest Intel pool, which
+          # has been far less contended than macos-15 / macos-15-intel.
           - name: macOS x64 + arm64
-            os: macos-15-intel
+            os: macos-13
             platform: darwin
             arch: both
           - name: Linux x64
