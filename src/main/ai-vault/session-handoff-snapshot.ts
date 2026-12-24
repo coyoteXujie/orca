@@ -24,7 +24,7 @@ type DatabaseRow = { dbPath: string; sessionId: string }
 
 async function readOpenCodeHandoffText(
   row: DatabaseRow,
-  agent: 'opencode' | 'opencode2' | 'zcode',
+  agent: 'opencode' | 'opencode2' | 'zcode' | 'chatcode',
   signal: AbortSignal
 ): Promise<string> {
   const read = await readOpenCodeNativeChatTranscriptFull(

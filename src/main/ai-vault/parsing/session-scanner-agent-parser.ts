@@ -21,6 +21,7 @@ import { parseMuseSessionFile } from '../scanners/muse/session-scanner-muse-pars
 import { splitOpenCodeSqliteCandidate } from '../../../shared/agent-session/lifecycle/provider-handles/opencode-sqlite-session-path'
 import { parseJcodeSessionFile } from '../scanners/jcode/session-scanner-jcode-parser'
 import { parseKiroSessionFile } from '../scanners/kiro/session-scanner-kiro-parser'
+import { parseChatCodeCliSessionFile } from '../scanners/chatcode-cli/session-scanner-chatcode-cli-parser'
 import { parseDshSessionFile } from '../scanners/dsh/session-scanner-dsh-parser'
 import {
   isKiroV3SessionManifestPath,
@@ -142,6 +143,15 @@ export async function parseAgentSessionFile(
         ? readOpenCodeSqliteCandidate(sqliteCandidate, platform, messages, signal, 'zcode')
         : null
     }
+    case 'chatcode': {
+      // ChatCode's store is OpenCode 1.x's schema, read through the same worker reader; the reader
+      // names its SQL dialect per request, and the row keeps ChatCode's own agent.
+      const sqliteCandidate = splitOpenCodeSqliteCandidate(candidate.file.path, 'chatcode')
+      const session = sqliteCandidate
+        ? await readOpenCodeSqliteCandidate(sqliteCandidate, platform, messages, signal, 'chatcode')
+        : null
+      return session ? { ...session, agent: 'chatcode' } : null
+    }
     case 'grok':
       return grokAgentHostMetadataPath(candidate.file.path)
         ? parseGrokAgentHostSessionFile(candidate.file, platform, messages, signal)
@@ -184,5 +194,13 @@ export async function parseAgentSessionFile(
         : parseKiroSessionFile(candidate.file, platform, messages, onSkippedRecords, signal)
     case 'dsh':
       return parseDshSessionFile(candidate.file, platform, messages, signal, onSkippedRecords)
+    case 'chatcode-cli':
+      return parseChatCodeCliSessionFile(
+        candidate.file,
+        platform,
+        messages,
+        signal,
+        onSkippedRecords
+      )
   }
 }

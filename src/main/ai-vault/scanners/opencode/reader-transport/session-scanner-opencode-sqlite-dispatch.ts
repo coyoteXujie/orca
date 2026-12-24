@@ -37,10 +37,13 @@ import {
 } from '../../hermes/session-scanner-hermes-sqlite'
 import type {
   OpenCodeSqliteWorkerRequest,
-  OpenCodeSqliteWorkerResponse
+  OpenCodeSqliteWorkerResponse,
+  SqliteReaderAgent
 } from './session-scanner-opencode-sqlite-worker-protocol'
 
 import { withFullFirstUserPromptCapture } from '../../../prompts/session-scanner-first-user-prompt-capture'
+
+type SqliteReaderKey = keyof typeof historyReaders
 
 const historyReaders = {
   opencode: {
@@ -62,7 +65,25 @@ const historyReaders = {
     list: listDevinSqliteSessions,
     parse: parseDevinSqliteSession,
     capture: captureDevinSqliteSession
+  },
+  // ChatCode keeps an OpenCode 1.x store, so the same reader serves it.
+  chatcode: {
+    list: listOpenCodeSqliteSessions,
+    parse: parseOpenCodeSqliteSession,
+    capture: captureOpenCodeSqliteSession
   }
+}
+
+/** The reader serving a request: ZCode reads its SQL through the OpenCode 1 reader. */
+export function openCodeSqliteReaderKey(agent: SqliteReaderAgent | undefined): SqliteReaderKey {
+  return agent === 'zcode' ? 'opencode' : (agent ?? 'opencode')
+}
+
+/** The SQL dialect a reader runs for a request: only ZCode and ChatCode name their own store. */
+export function openCodeSqliteSqlAgent(
+  agent: SqliteReaderAgent | undefined
+): 'opencode' | 'zcode' | 'chatcode' {
+  return agent === 'zcode' ? 'zcode' : agent === 'chatcode' ? 'chatcode' : 'opencode'
 }
 
 export async function handleOpenCodeSqliteRequest(
@@ -105,9 +126,8 @@ export async function handleOpenCodeSqliteRequest(
           : readOpenCodeTranscriptPage({ ...request, limit: request.limit ?? 50 })
       return { id: request.id, ok: true, value }
     }
-    const agent = request.agent === 'zcode' ? 'zcode' : 'opencode'
-    const reader =
-      historyReaders[request.agent && request.agent !== 'zcode' ? request.agent : 'opencode']
+    const agent = openCodeSqliteSqlAgent(request.agent)
+    const reader = historyReaders[openCodeSqliteReaderKey(request.agent)]
     if (request.kind === 'list') {
       const issues: AiVaultScanIssue[] = []
       const candidates = await reader.list({

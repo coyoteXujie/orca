@@ -38,6 +38,13 @@ export const EXACT_NODE_ENTRYPOINT_IDENTITIES: readonly {
     agent: 'dsh',
     processName: 'dsh'
   },
+  // ChatCode's npm bin is a generic launcher that boots the profile TUI; the package path names the agent before it retitles.
+  {
+    pattern:
+      /(?:^|\/)node_modules\/@chatcode\/chatcode-cli\/(?:scripts\/launch\.mjs|lib\/bin\.js)$/,
+    agent: 'chatcode-cli',
+    processName: 'chatcode-cli'
+  },
   // Why: Qwen's npm bin is a generic `cli-entry` script that re-runs `cli` in a child node on
   // Windows; the standalone installer ships the same pair under `qwen-code/lib/`.
   {

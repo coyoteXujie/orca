@@ -1,15 +1,7 @@
-import {
-  CLAUDE_IDLE,
-  GEMINI_IDLE,
-  GEMINI_PERMISSION,
-  GEMINI_SILENT_WORKING,
-  GEMINI_WORKING,
-  containsAgentSpinnerGlyph
-} from './agent-title-glyphs'
+import { CLAUDE_IDLE, containsAgentSpinnerGlyph } from './agent-title-glyphs'
 import {
   isClaudeIdentityFrameSegment,
   isClaudeManagementTitle,
-  isCursorNativeAgentTitle,
   grokFrameTitleStatus
 } from './agent-title-core'
 import {
@@ -29,6 +21,8 @@ import {
   isLegacyPiCompatibleTitle
 } from './providers/pi-compatible-synthetic-title'
 import { isDshTerminalTitle } from './providers/dsh-terminal-title'
+import { isChatCodeCliTerminalTitle } from './providers/chatcode-cli-terminal-title'
+import { GEMINI_GLYPHS, collectVendorMarkers } from './agent-title-vendor-markers'
 import { hasQoderTitleLabelPayload, isQoderTerminalTitle } from './providers/qoder-terminal-title'
 import { isJcodeIdentityTerminalTitle } from './providers/jcode-terminal-title'
 import {
@@ -65,7 +59,6 @@ export type AgentTitleEvidence = {
   readonly reason: AgentTitleEvidenceReason
 }
 
-const GEMINI_GLYPHS = [GEMINI_WORKING, GEMINI_SILENT_WORKING, GEMINI_IDLE, GEMINI_PERMISSION]
 const ANTIGRAVITY_MODEL_TITLE_RE = /^(?:agy|antigravity)(?:\s*[\u00B7\u2014:-]\s*|\s+)gemini\s+\d/i
 
 /** Orca owns the final - <agent> suffix. Require leading whitespace to avoid treating hyphenated cwd names as ownership. */
@@ -117,30 +110,6 @@ function agentForSyntheticTitle(text: string): TerminalAgent | null {
     }
   }
   return null
-}
-
-function collectVendorMarkers(segments: readonly string[]): TerminalAgent[] {
-  const markers = new Set<TerminalAgent>()
-  for (const segment of segments) {
-    // Only a leading identity-position sigil counts; the same glyph inside task text is decoration.
-    const geminiSigil = GEMINI_GLYPHS.some((glyph) => segment.startsWith(glyph))
-    // Qoder and DSH titles share the glyphs.
-    if (geminiSigil && !isQoderTerminalTitle(segment) && !isDshTerminalTitle(segment)) {
-      markers.add('gemini')
-    }
-    if (
-      segment.startsWith(`${CLAUDE_IDLE} `) ||
-      segment === CLAUDE_IDLE ||
-      segment.startsWith('. ') ||
-      segment.startsWith('* ')
-    ) {
-      markers.add('claude')
-    }
-    if (isCursorNativeAgentTitle(segment)) {
-      markers.add('cursor')
-    }
-  }
-  return [...markers]
 }
 
 function collectAnchoredNames(
@@ -254,6 +223,8 @@ function collectObserverAnchors(title: string): TerminalAgent[] {
   let agent: TerminalAgent | null
   if (!genericClaude && nativeOpenCode && isDirectOpenCodeNativeTitle(segment)) {
     agent = 'opencode'
+  } else if (isChatCodeCliTerminalTitle(segment)) {
+    agent = 'chatcode-cli'
   } else if (isDshTerminalTitle(segment) && undecorated.startsWith('🐋')) {
     agent = 'dsh'
   } else if (isQoderTerminalTitle(segment)) {

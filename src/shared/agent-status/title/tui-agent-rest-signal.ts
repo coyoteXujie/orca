@@ -10,6 +10,7 @@ export type TuiAgentRestSignal = 'hook-done' | 'synthetic-title' | 'title' | 're
 /** Lanes keyed on agent identity in tui-idle-evidence.ts, which no title table records. */
 const IDENTITY_REST_SIGNALS: Partial<Record<TuiAgent, TuiAgentRestSignal>> = {
   dsh: 'hook-done',
+  'chatcode-cli': 'title',
   muse: 'ready-body',
   qoder: 'ready-body',
   'qoder-cn': 'ready-body'

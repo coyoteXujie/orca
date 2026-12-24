@@ -311,6 +311,11 @@ const AGENT_CLI_UPDATE_DEFINITIONS: Record<AgentCliUpdateAgent, AgentCliUpdateDe
       }
       return { runnable: false, command: 'npm install -g @deepseek-ai/dsh@latest' }
     }
+  },
+  // Official `chatcode-cli` ships via npm as @chatcode/chatcode-cli (bins: chatcode-cli, cco).
+  'chatcode-cli': {
+    latest: () => npm('@chatcode/chatcode-cli'),
+    plan: () => ({ runnable: false, command: 'npm install -g @chatcode/chatcode-cli@latest' })
   }
 }
 

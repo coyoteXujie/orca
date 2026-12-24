@@ -44,5 +44,7 @@ export type TuiAgent =
   | 'zcode' // ZCode (Z.ai `zcode` CLI)
   | 'prime-agent' // Prime Agent (Prime Intellect)
   | 'dsh' // DeepSeek Harness (`dsh`, launched through its `dsh-tui` terminal profile)
+  | 'chatcode' // ChatCode (China Unicom's OpenCode/Kilo fork, VS Code extension CLI on ACP)
+  | 'chatcode-cli' // ChatCode CLI (China Unicom's DSH fork, `chatcode-cli` TUI)
   | 'reasonix' // Reasonix (DeepSeek-native, `reasonix` CLI)
   | 'jcode'

@@ -29,7 +29,9 @@ export const AI_VAULT_AGENTS = [
   'muse',
   'jcode',
   'kiro',
-  'dsh'
+  'dsh',
+  'chatcode',
+  'chatcode-cli'
 ] as const satisfies readonly TuiAgent[]
 
 // RPC clamps scopePaths to this bound because paths only widen discovery; matching producer-side caps are optional.
@@ -93,7 +95,9 @@ export const AI_VAULT_AGENT_LABELS = {
   muse: 'Muse',
   jcode: 'Jcode',
   kiro: 'Kiro',
-  dsh: 'DeepSeek Harness'
+  dsh: 'DeepSeek Harness',
+  chatcode: 'ChatCode',
+  'chatcode-cli': 'ChatCode CLI'
 } as const satisfies Record<AiVaultAgent, string>
 
 export type AiVaultSessionPreviewMessage = {

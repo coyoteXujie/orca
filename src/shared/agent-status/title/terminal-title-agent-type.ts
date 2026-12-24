@@ -11,6 +11,10 @@ import {
 import { containsAgentSpinnerGlyph } from './agent-title-glyphs'
 import { isCursorAgentTitle, isGeminiTerminalTitle } from './agent-title-core'
 import { isDshTerminalTitle } from './providers/dsh-terminal-title'
+import {
+  CHATCODE_TITLE_LABEL,
+  isChatCodeCliTerminalTitle
+} from './providers/chatcode-cli-terminal-title'
 import { isDeepSeekBuildTerminalTitle } from './providers/dsb-terminal-title'
 
 export { isGeminiTerminalTitle } from './agent-title-core'
@@ -56,8 +60,8 @@ function computeIsClaudeAgent(title: string): boolean {
   if (!title || isClaudeManagementTitle(title) || isOpenCodeNativeTitle(title)) {
     return false
   }
-  // DSH uses braille too; its whale identity must win over the generic Claude spinner heuristic.
-  if (isDshTerminalTitle(title)) {
+  // DSH and ChatCode use braille too; their identities must win over the generic Claude spinner heuristic.
+  if (isDshTerminalTitle(title) || isChatCodeCliTerminalTitle(title)) {
     return false
   }
   const lower = title.toLowerCase()
@@ -122,6 +126,10 @@ function computeAgentLabel(title: string): string | null {
   const piBrand = getPiCompatibleTitleBrand(title)
   if (piBrand) {
     return piBrand
+  }
+  // ChatCode keeps dsh-tui's ✦ rest glyph but brands itself, so identity is explicit.
+  if (isChatCodeCliTerminalTitle(title)) {
+    return CHATCODE_TITLE_LABEL
   }
   // Why before Gemini: see isDshTerminalTitle — the two share the `✦` glyph.
   if (isDshTerminalTitle(title)) {
@@ -211,6 +219,7 @@ export const getAgentLabel: (title: string) => string | null =
 
 const TITLE_LABEL_TO_AGENT: Partial<Record<string, TerminalAgent>> = {
   'DeepSeek Harness': 'dsh',
+  'ChatCode CLI': 'chatcode-cli',
   'Claude Code': 'claude',
   OpenClaude: 'openclaude',
   Codex: 'codex',

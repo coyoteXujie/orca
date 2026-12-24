@@ -8,6 +8,8 @@ export const NODE_PACKAGE_SCRIPT_ENTRYPOINTS: Record<string, readonly string[]> 
   zcode: ['node_modules/@zcode/cli/', 'node_modules/zcode-app-cli/vendor/'],
   // DSH's PATH launcher re-execs its profile-installed copy by absolute path.
   'dsh-tui': ['node_modules/@deepseek-harness-tui/dsh-tui/'],
+  // ChatCode re-execs its profile-installed dsh-tui-compatible copy under its own package.
+  'chatcode-cli': ['node_modules/@chatcode/chatcode-cli/'],
   dsb: ['node_modules/@innocarpe/deepseek-build/'],
   'deepseek-build': ['node_modules/@innocarpe/deepseek-build/']
 }

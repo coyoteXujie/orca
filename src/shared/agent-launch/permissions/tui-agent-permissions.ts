@@ -46,7 +46,10 @@ export const YOLO_TUI_AGENT_ARGS: Partial<Record<TuiAgent, string>> = {
   devin: '--permission-mode bypass --respect-workspace-trust false',
   ante: '--yolo',
   trae: '--yolo',
-  droid: '--auto high'
+  droid: '--auto high',
+  // ChatCode's own full-access flag for the terminal TUI; its ACP chats use their own modes.
+  chatcode: '--auto',
+  'chatcode-cli': '--dangerously-skip-permissions'
 }
 
 export const YOLO_TUI_AGENT_ENV: Partial<Record<TuiAgent, Record<string, string>>> = {

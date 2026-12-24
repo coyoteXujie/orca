@@ -34,7 +34,8 @@ import {
   GROK_WORKING_TITLE,
   type AgentStatus
 } from './agent-title-core'
-import { isDshTerminalTitle } from './providers/dsh-terminal-title'
+import { isChatCodeCliTerminalTitle } from './providers/chatcode-cli-terminal-title'
+import { isDshFamilyTerminalTitle } from './providers/chatcode-cli-terminal-title'
 
 import { isOpenCodeNativeTitle } from './providers/opencode-terminal-title'
 import {
@@ -266,7 +267,8 @@ function computeAgentStatusFromTitle(title: string): AgentStatus | null {
     return null
   }
 
-  if (isOpenCodeNativeTitle(title)) {
+  // ChatCode brands every title; like OpenCode its braille spinner means working, ✦ means rest.
+  if (isOpenCodeNativeTitle(title) || isChatCodeCliTerminalTitle(title)) {
     return containsAgentSpinnerGlyph(title) ? 'working' : 'idle'
   }
 
@@ -276,8 +278,8 @@ function computeAgentStatusFromTitle(title: string): AgentStatus | null {
     return piStateStatus
   }
 
-  // DSH uses Gemini's ✦ working glyph at rest; ignore it here. DSH braille covers active spinners and hooks remain authoritative.
-  if (!isDshTerminalTitle(title)) {
+  // DSH and ChatCode use Gemini's ✦ working glyph at rest; ignore it here. Braille covers active spinners.
+  if (!isDshFamilyTerminalTitle(title)) {
     const geminiGlyphStatus = leadingGeminiGlyphStatus(title)
     if (geminiGlyphStatus) {
       return geminiGlyphStatus

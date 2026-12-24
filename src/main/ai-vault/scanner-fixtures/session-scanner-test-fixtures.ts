@@ -64,6 +64,7 @@ export function isolatedScanRoots(root: string) {
     // Avoid discovering the user’s real OpenCode database.
     opencodeDbPaths: [] as readonly string[],
     zcodeDbPath: join(root, 'zcode', 'db.sqlite'),
+    chatcodeDbPath: join(root, 'chatcode', 'chatcode.db'),
     grokSessionsDir: join(root, 'grok-sessions'),
     devinTranscriptsDir: join(root, 'devin-transcripts'),
     hermesHome: join(root, 'hermes-home'),
@@ -78,6 +79,7 @@ export function isolatedScanRoots(root: string) {
     clineSessionsDir: join(root, 'cline-sessions'),
     kimiSessionsDir: join(root, 'kimi-sessions'),
     dshSessionsDir: join(root, 'dsh-sessions'),
+    chatcodeCliSessionsDir: join(root, 'chatcode-cli-sessions'),
     museSessionsDir: join(root, 'muse-sessions'),
     jcodeSessionsDir: join(root, 'jcode-sessions'),
     kiroSessionsDir: join(root, 'kiro-sessions'),

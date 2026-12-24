@@ -22,6 +22,13 @@ export function secondaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://ampcode.com/manual#install'
     },
     {
+      id: 'chatcode',
+      label: translate('auto.lib.agent.catalog.chatcode_label', 'ChatCode'),
+      // The CLI ships inside a VS Code extension, so its bare name is not the detected command.
+      cmd: 'chatcode',
+      homepageUrl: 'https://chatcode.chinaunicom.cn'
+    },
+    {
       id: 'kilo',
       label: translate('auto.lib.agent.catalog.918ba4ffed', 'Kilocode'),
       cmd: 'kilo',

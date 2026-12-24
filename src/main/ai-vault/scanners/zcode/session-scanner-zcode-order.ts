@@ -3,7 +3,7 @@ import type SyncDatabase from '../../../sqlite/sync-database'
 
 export function zcodeTranscriptOrder(
   db: SyncDatabase,
-  agent: 'opencode' | 'zcode',
+  agent: 'opencode' | 'zcode' | 'chatcode',
   table: 'message' | 'part',
   alias: 'm' | 'p',
   direction: 'ASC' | 'DESC'

@@ -101,6 +101,14 @@ export function primaryAgentCatalogEntries(): AgentCatalogEntry[] {
       homepageUrl: 'https://deepseek-harness.github.io/deepseek-harness/'
     },
     {
+      id: 'chatcode-cli',
+      label: translate('auto.lib.agent.catalog.chatcode_cli_label', 'ChatCode CLI'),
+      cmd: 'chatcode-cli',
+      searchAliases: ['chatcode-cli', 'chat code', 'cco', '联通'],
+      homepageUrl:
+        'https://gitlab.tianti.tg.unicom.local/kubernetesAMP/visualDesignPlatform/chatcode-cli'
+    },
+    {
       id: 'qoder',
       label: translate('auto.lib.agent.catalog.qoder_label', 'Qoder CLI'),
       cmd: 'qodercli',

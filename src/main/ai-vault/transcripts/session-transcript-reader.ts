@@ -75,7 +75,8 @@ export async function readResumableTranscript(
   const resume = args.resume
   // Codex .jsonl.zst archives never grow; DSH v4 .jsonl.zstd appends standalone Zstandard frames at byte boundaries.
   const archived = isZstdTranscriptPath(file.path)
-  const compressedFrameResume = archived && args.candidate.agent === 'dsh'
+  const compressedFrameResume =
+    archived && (args.candidate.agent === 'dsh' || args.candidate.agent === 'chatcode-cli')
   const canResume =
     resume !== null &&
     typeof file.sizeBytes === 'number' &&

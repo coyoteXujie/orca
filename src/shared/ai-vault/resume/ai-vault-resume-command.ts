@@ -6,6 +6,7 @@ import {
 } from '../../agent-session/lifecycle/provider-handles/antigravity-session-origin'
 import { kiroHomeFromSessionFilePath, normalizeAiVaultResumeFilePath } from './ai-vault-resume-path'
 import { dshHomeFromSessionFilePath } from '../../dsh-session-log'
+import { chatcodeCliHomeFromSessionFilePath } from '../../chatcode-cli-session-log'
 import { ompTranscriptProfileArgs } from '../../agent-launch/startup/omp-profile'
 import { hermesStateDbProfileArgs } from '../../agent-launch/startup/hermes-profile'
 import { TUI_AGENT_CONFIG } from '../../agent-launch/catalog/tui-agent-config'
@@ -63,6 +64,8 @@ export function buildAiVaultResumeCommand(args: {
 
   const kiroHome = agent === 'kiro' ? kiroHomeFromSessionFilePath(referencePath) : null
   const dshHome = agent === 'dsh' ? dshHomeFromSessionFilePath(referencePath) : null
+  const chatcodeCliHome =
+    agent === 'chatcode-cli' ? chatcodeCliHomeFromSessionFilePath(referencePath ?? undefined) : null
   return buildAiVaultResumeShellCommand({
     resumeCommand,
     cwd,
@@ -70,17 +73,22 @@ export function buildAiVaultResumeCommand(args: {
     codexHome,
     kiroHome,
     dshHome,
+    chatcodeCliHome,
     shell,
     clearEnvNames: args.clearEnvNames
   })
 }
 
-type HomeEnvPin = { name: 'CODEX_HOME' | 'KIRO_HOME' | 'DSH_HOME'; value: string }
+type HomeEnvPin = {
+  name: 'CODEX_HOME' | 'KIRO_HOME' | 'DSH_HOME' | 'CHATCODE_CLI_HOME'
+  value: string
+}
 
 function resolveHomeEnvPin(
   codexHome: string | null | undefined,
   kiroHome: string | null | undefined,
-  dshHome: string | null | undefined
+  dshHome: string | null | undefined,
+  chatcodeCliHome?: string | null
 ): HomeEnvPin | null {
   const codex = codexHome?.trim()
   if (codex) {
@@ -91,7 +99,11 @@ function resolveHomeEnvPin(
     return { name: 'KIRO_HOME', value: kiro }
   }
   const dsh = dshHome?.trim()
-  return dsh ? { name: 'DSH_HOME', value: dsh } : null
+  if (dsh) {
+    return { name: 'DSH_HOME', value: dsh }
+  }
+  const chatcodeCli = chatcodeCliHome?.trim()
+  return chatcodeCli ? { name: 'CHATCODE_CLI_HOME', value: chatcodeCli } : null
 }
 
 export function buildAiVaultResumeShellCommand(args: {
@@ -101,13 +113,15 @@ export function buildAiVaultResumeShellCommand(args: {
   codexHome?: string | null
   kiroHome?: string | null
   dshHome?: string | null
+  chatcodeCliHome?: string | null
   /** Remove env on the agent itself: env cannot run builtin cd and a child cd would not move the agent. */
   clearEnvNames?: readonly string[]
   // Queued lines run in the live shell; persisted shell-less commands retain the self-contained cmd /d /s /c wrapper.
   shell?: AgentStartupShell
 }): string {
-  const { cwd, platform, codexHome, kiroHome, dshHome, shell, clearEnvNames } = args
-  const homeEnv = resolveHomeEnvPin(codexHome, kiroHome, dshHome)
+  const { cwd, platform, codexHome, kiroHome, dshHome, chatcodeCliHome, shell, clearEnvNames } =
+    args
+  const homeEnv = resolveHomeEnvPin(codexHome, kiroHome, dshHome, chatcodeCliHome)
 
   // Choose grammar by live shell, including PowerShell on POSIX; shell-less persisted lines retain the legacy cmd wrapper.
   if (shell === 'powershell' || (platform === 'win32' && shell && shell !== 'cmd')) {
@@ -207,7 +221,7 @@ function defaultAiVaultResumeCommandBase(agent: AiVaultAgent): string {
     return 'hermes'
   }
   // Preserve launch subcommands and mode flags when resuming.
-  if (agent === 'rovo' || agent === 'opencode2' || agent === 'kiro') {
+  if (agent === 'rovo' || agent === 'opencode2' || agent === 'kiro' || agent === 'chatcode-cli') {
     return TUI_AGENT_CONFIG[agent].launchCmd
   }
   return TUI_AGENT_CONFIG[agent].detectCmd
@@ -230,6 +244,9 @@ function buildAgentResumeInvocation(
     // Kimi --session/-S is workspace-scoped; retain the cwd prefix or resume fails.
     // falls through
     case 'kimi':
+    // ChatCode rewrites its store per folder on open, so its launch keeps the cwd prefix.
+    // falls through
+    case 'chatcode':
       return `${baseCommand} --session ${sessionArg}`
     case 'copilot':
       return `${baseCommand} --resume=${sessionArg}`
@@ -261,6 +278,9 @@ function buildAgentResumeInvocation(
       return `${baseCommand} --resume-id ${sessionArg}`
     case 'dsh':
       return `${baseCommand} --backend=dsh --resume ${sessionArg}`
+    // ChatCode pins its `cli` TUI profile in launchCmd, so only --resume is appended.
+    case 'chatcode-cli':
+      return `${baseCommand} --resume ${sessionArg}`
   }
 }
 

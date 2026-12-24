@@ -89,6 +89,11 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
     installCommand: 'curl -fsSL https://kilo.ai/cli/install | bash'
   },
   {
+    // ChatCode ships with its VS Code extension, so it offers a sign-in command and no installer.
+    agent: 'chatcode',
+    loginCommand: ['chatcode', 'auth', 'login']
+  },
+  {
     agent: 'mimo-code',
     loginCommand: ['mimo', 'auth', 'login'],
     installCommand: 'curl -fsSL https://mimo.xiaomi.com/install | bash',
@@ -131,6 +136,13 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
     agent: 'dsh',
     loginCommand: ['dsh', 'web'],
     installCommand: 'npm install -g @deepseek-ai/dsh'
+  },
+  // ChatCode signs in inside its TUI with `/login`; `web` opens the browser app rather than a login.
+  {
+    agent: 'chatcode-cli',
+    loginCommand: ['chatcode-cli', 'cli'],
+    slashCommand: '/login',
+    installCommand: 'npm install -g @chatcode/chatcode-cli'
   },
   {
     agent: 'qoder-cn',

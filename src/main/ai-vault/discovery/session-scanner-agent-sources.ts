@@ -26,6 +26,7 @@ import { KIRO_AGENT_SOURCE } from '../scanners/kiro/session-scanner-kiro-sources
 
 import { OPENCLAW_AGENT_SOURCE } from '../scanners/openclaw/openclaw-session-layout'
 import { DSH_AGENT_SOURCE } from '../scanners/dsh/session-scanner-dsh-source'
+import { CHATCODE_CLI_AGENT_SOURCE } from '../scanners/chatcode-cli/session-scanner-chatcode-cli-source'
 import { isOmpConversationDirectory } from '../scanners/omp/session-scanner-omp-subagent-transcripts'
 import {
   claudeProjectsRootDirs,
@@ -295,7 +296,8 @@ export const AI_VAULT_AGENT_SOURCES: AiVaultAgentSourceTable = {
     // Exclude log, SQLite and materialized-projection sidecars.
     filePredicate: (filePath) => basename(filePath) === 'session.jsonl'
   },
-  dsh: DSH_AGENT_SOURCE
+  dsh: DSH_AGENT_SOURCE,
+  'chatcode-cli': CHATCODE_CLI_AGENT_SOURCE
 }
 
 export function sessionDeleteAgentSource(agent: AiVaultFileDeletableAgent): AiVaultAgentSource {

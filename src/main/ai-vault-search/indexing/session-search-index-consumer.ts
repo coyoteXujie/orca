@@ -32,6 +32,7 @@ export const SELF_CONTAINED_TRANSCRIPT_AGENTS = {
   opencode: false, // SQLite or a separate message directory.
   opencode2: false,
   zcode: false,
+  chatcode: false,
   grok: false, // chat_history.jsonl supplies messages.
   hermes: false, // state.db supplies messages.
   rovo: false, // session_context.json supplies messages.
@@ -46,7 +47,8 @@ export const SELF_CONTAINED_TRANSCRIPT_AGENTS = {
   muse: true,
   jcode: true,
   kiro: false, // A .jsonl sidecar supplies messages.
-  dsh: false // Compressed frames cannot resume from a plain byte offset.
+  dsh: false, // Compressed frames cannot resume from a plain byte offset.
+  'chatcode-cli': false // ChatCode shares DSH's compressed-frame log.
 } satisfies Record<AiVaultAgent, boolean>
 
 /** Proven index gaps need whole reads; declined transfers leave committed coverage unchanged. */

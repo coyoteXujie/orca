@@ -23,6 +23,7 @@ export const TITLE_AGENT_LABEL_TO_TYPE: Record<string, AgentType> = {
   Hermes: 'hermes',
   'DeepSeek Build': 'dsb',
   'DeepSeek Harness': 'dsh',
+  'ChatCode CLI': 'chatcode-cli',
   Pi: 'pi',
   OMP: 'omp'
 }

@@ -123,6 +123,9 @@ export function getAgentResumeArgv(
       return providerSession.key === 'session_id'
         ? ['dsh-tui', '--backend=dsh', '--resume', id]
         : null
+    // ChatCode resumes by id inside its pinned `cli` TUI profile.
+    case 'chatcode-cli':
+      return providerSession.key === 'session_id' ? ['chatcode-cli', 'cli', '--resume', id] : null
     case 'jcode':
       return providerSession.key === 'session_id' ? ['jcode', '--resume', id] : null
     case 'kiro':
