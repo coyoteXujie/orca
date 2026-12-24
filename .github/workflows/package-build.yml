@@ -1,19 +1,19 @@
 name: Package build
 
-# Builds unsigned installers for macOS (arm64 + x64), Linux (x64) and Windows (x64) on
-# GitHub-hosted runners, then uploads them as workflow artifacts. Nothing is published:
-# every electron-builder invocation passes --publish never, so the stablyai release feed
-# configured in config/electron-builder.config.cjs is never touched.
+# Builds unsigned installers on GitHub-hosted runners and uploads them as workflow
+# artifacts. Nothing is published: every electron-builder invocation passes
+# --publish never, so the stablyai release feed configured in
+# config/electron-builder.config.cjs is never contacted.
 #
 # Unsigned is deliberate. Signing and notarization need certificates this fork has no
 # secret for, and config/electron-builder.config.cjs only requires them on the
 # ORCA_*_RELEASE / ORCA_*_HOURLY / ORCA_*_ADHOC paths. With none of those set, macOS
 # falls back to ad-hoc signing and Windows lets electron-builder skip signtool.
 #
-# macOS arm64 runners are capacity-constrained and a queued job can be cancelled with
-# "not acquired by Runner of type hosted"; re-run the failed jobs when that happens.
+# The matrix currently holds only macOS arm64: Windows x64, Linux x64 and macOS x64
+# artifacts were already produced, and only the arm64 slice is missing. Add rows back
+# when the other platforms need a rebuild.
 on:
-  # A change to this file builds once, so the workflow proves itself on the commit that adds it.
   push:
     branches:
       - develop
@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-packages-${{ inputs.ref || github.ref }}
+  group: package-build-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -46,21 +46,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # One Intel runner packages both macOS slices: the extra install fetches
-          # arm64 and x64 native modules. macos-13 is the oldest Intel pool, which
-          # has been far less contended than macos-15 / macos-15-intel.
-          - name: macOS x64 + arm64
-            os: macos-13
+          # macos-14 is a native arm64 pool, so the job needs no cross-architecture
+          # native modules. Any hosted macOS pool can be cancelled with "not acquired
+          # by Runner of type hosted"; re-run the failed jobs when that happens.
+          - name: macOS arm64
+            os: macos-14
             platform: darwin
-            arch: both
-          - name: Linux x64
-            os: ubuntu-24.04
-            platform: linux
-            arch: x64
-          - name: Windows x64
-            os: windows-2022
-            platform: win32
-            arch: x64
+            arch: arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     env:
@@ -87,12 +79,6 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Install Linux packaging dependencies
-        if: matrix.platform == 'linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y python3-gi gir1.2-atspi-2.0 at-spi2-core xclip xdotool rpm
-
       # The desktop Rust helpers only need Node and Cargo; beforePack rebuilds them if stale.
       - name: Prebuild desktop Rust helpers
         continue-on-error: true
@@ -107,12 +93,6 @@ jobs:
         shell: bash
         run: bash .github/scripts/install-desktop-dependencies.sh
 
-      # A cross-architecture macOS build needs the arm64 and x64 native modules present.
-      - name: Install cross-architecture native modules
-        if: matrix.arch == 'both'
-        shell: bash
-        run: pnpm install --frozen-lockfile --cpu=current,x64,arm64
-
       # out/mobile-web and the mobile-aware lint passes resolve React Native/Expo from here.
       - uses: ./.github/actions/install-mobile-dependencies
 
@@ -121,32 +101,13 @@ jobs:
         shell: bash
         run: node -p "const d = require('./package.json').devDependencies; 'versions=electron' + d.electron + '-builder' + d['electron-builder']" >> "$GITHUB_OUTPUT"
 
-      - name: Cache electron-builder downloads (macOS)
-        if: matrix.platform == 'darwin'
+      - name: Cache electron-builder downloads
         uses: actions/cache@v5
         with:
           path: |
             ~/Library/Caches/electron
             ~/Library/Caches/electron-builder
           key: electron-builder-mac-${{ matrix.arch }}-${{ steps.eb-versions.outputs.versions }}
-
-      - name: Cache electron-builder downloads (Linux)
-        if: matrix.platform == 'linux'
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.cache/electron
-            ~/.cache/electron-builder
-          key: electron-builder-linux-${{ matrix.arch }}-${{ steps.eb-versions.outputs.versions }}
-
-      - name: Cache electron-builder downloads (Windows)
-        if: matrix.platform == 'win32'
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~\AppData\Local\electron\Cache
-            ~\AppData\Local\electron-builder\Cache
-          key: electron-builder-win-${{ matrix.arch }}-${{ steps.eb-versions.outputs.versions }}
 
       - name: Build app
         shell: bash
@@ -156,7 +117,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: build-log-${{ matrix.platform }}
+          name: build-log-${{ matrix.platform }}-${{ matrix.arch }}
           path: build.log
           if-no-files-found: ignore
           retention-days: 3
@@ -174,47 +135,20 @@ jobs:
           echo "Building ${version}"
 
       - name: Package macOS
-        if: matrix.platform == 'darwin'
-        shell: bash
-        env:
-          ORCA_LOCAL_BUILD_VERSION: ${{ steps.version.outputs.value }}
-          ORCA_BUILD_COMMIT: ${{ github.sha }}
-        run: |
-          arch_args=()
-          if [[ "${{ matrix.arch }}" == 'both' ]]; then
-            arch_args=(--x64 --arm64)
-          else
-            arch_args=("--${{ matrix.arch }}")
-          fi
-          pnpm exec electron-builder --config config/electron-builder.config.cjs \
-            --mac dmg zip "${arch_args[@]}" --publish never
-
-      - name: Package Linux
-        if: matrix.platform == 'linux'
         shell: bash
         env:
           ORCA_LOCAL_BUILD_VERSION: ${{ steps.version.outputs.value }}
           ORCA_BUILD_COMMIT: ${{ github.sha }}
         run: |
           pnpm exec electron-builder --config config/electron-builder.config.cjs \
-            --linux AppImage deb rpm --${{ matrix.arch }} --publish never
-
-      - name: Package Windows
-        if: matrix.platform == 'win32'
-        shell: bash
-        env:
-          ORCA_LOCAL_BUILD_VERSION: ${{ steps.version.outputs.value }}
-          ORCA_BUILD_COMMIT: ${{ github.sha }}
-        run: |
-          pnpm exec electron-builder --config config/electron-builder.config.cjs \
-            --win --${{ matrix.arch }} --publish never
+            --mac dmg zip --${{ matrix.arch }} --publish never
 
       - name: Collect artifacts
         shell: bash
         run: |
           mkdir -p artifact
           shopt -s nullglob
-          for pattern in 'dist/*.dmg' 'dist/*.zip' 'dist/*.AppImage' 'dist/*.deb' 'dist/*.rpm' 'dist/*.exe'; do
+          for pattern in 'dist/*.dmg' 'dist/*.zip'; do
             for file in $pattern; do
               case "$file" in
                 *.blockmap|*-unpacked*) continue ;;
