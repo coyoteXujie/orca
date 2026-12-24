@@ -40,9 +40,12 @@ function lineBytesNeedDecode(line: Buffer): boolean {
   return RELEVANT_PREFIX_TYPES.some((marker) => head.includes(marker))
 }
 
+type DshFamilyAgent = 'dsh' | 'chatcode-cli'
+
 function buildDshResumeState(
   accumulator: SessionAccumulator,
-  initial: { sawHeader: boolean; unsupportedOrSubagent: boolean; lineIndex: number }
+  initial: { sawHeader: boolean; unsupportedOrSubagent: boolean; lineIndex: number },
+  agent: DshFamilyAgent = 'dsh'
 ): ResumableSessionParseState {
   let sawHeader = initial.sawHeader
   let unsupportedOrSubagent = initial.unsupportedOrSubagent
@@ -126,11 +129,11 @@ function buildDshResumeState(
     shouldStop: () => unsupportedOrSubagent,
     identity: () => accumulatorSessionIdentity(accumulator),
     clone: () =>
-      buildDshResumeState(cloneSessionAccumulator(accumulator), {
-        sawHeader,
-        unsupportedOrSubagent,
-        lineIndex
-      }),
+      buildDshResumeState(
+        cloneSessionAccumulator(accumulator),
+        { sawHeader, unsupportedOrSubagent, lineIndex },
+        agent
+      ),
     touchFile(file) {
       accumulator.modifiedAt = file.modifiedAt
     },
@@ -145,25 +148,27 @@ function buildDshResumeState(
 
 export function createDshSessionResumeState(
   file: FileWithMtime,
-  messages?: TranscriptMessageSink
+  messages?: TranscriptMessageSink,
+  agent: DshFamilyAgent = 'dsh'
 ): ResumableSessionParseState {
   const sessionId = dshSessionIdFromFilePath(file.path)
-  return buildDshResumeState(createAccumulator({ agent: 'dsh', file, sessionId, messages }), {
-    sawHeader: false,
-    unsupportedOrSubagent: false,
-    lineIndex: 0
-  })
+  return buildDshResumeState(
+    createAccumulator({ agent, file, sessionId, messages }),
+    { sawHeader: false, unsupportedOrSubagent: false, lineIndex: 0 },
+    agent
+  )
 }
 
-/** Parses a DSH JSONL or concatenated-Zstandard session log into a Session History row. */
+/** Parses a DSH-family (DSH, or its ChatCode fork) JSONL or concatenated-Zstandard log into a Session History row. */
 export async function parseDshSessionFile(
   file: FileWithMtime,
   platform: NodeJS.Platform = process.platform,
   messages?: TranscriptMessageSink,
   signal?: AbortSignal,
-  onSkippedRecords?: (records: SkippedTranscriptRecord[]) => void
+  onSkippedRecords?: (records: SkippedTranscriptRecord[]) => void,
+  agent: DshFamilyAgent = 'dsh'
 ): Promise<AiVaultSession | null> {
-  const state = createDshSessionResumeState(file, messages)
+  const state = createDshSessionResumeState(file, messages, agent)
   const drain = messages?.drain
   try {
     const read = await consumeCompleteJsonlLines({

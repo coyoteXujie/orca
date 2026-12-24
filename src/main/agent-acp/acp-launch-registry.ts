@@ -66,6 +66,7 @@ import {
   OPENCODE_MINIMUM_VERSIONS,
   OPENCODE2_MINIMUM_VERSIONS
 } from '../acp/launch/acp-minimum-versions'
+import { CHATCODE_LAUNCH_SPEC } from '../../chatcode/chatcode-acp-launch-spec'
 
 const GROK_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'grok',
@@ -240,7 +241,8 @@ export const ACP_LAUNCH_SPECS: readonly AcpLaunchSpec[] = [
   DEVIN_LAUNCH_SPEC,
   CODEBUDDY_LAUNCH_SPEC,
   DSH_LAUNCH_SPEC,
-  QODER_CN_LAUNCH_SPEC
+  QODER_CN_LAUNCH_SPEC,
+  CHATCODE_LAUNCH_SPEC
 ]
 
 export function acpLaunchSpecFor(agent: string): AcpLaunchSpec | null {

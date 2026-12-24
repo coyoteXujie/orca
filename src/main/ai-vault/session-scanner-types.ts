@@ -53,6 +53,7 @@ export type AiVaultScanOptions = {
   /** Managed account OpenCode data directories; resolved by the host process. */
   opencodeAccountDataDirs?: readonly string[]
   zcodeDbPath?: string
+  chatcodeDbPath?: string
   grokSessionsDir?: string
   devinTranscriptsDir?: string
   devinAccountCliDirs?: readonly string[]
@@ -74,6 +75,7 @@ export type AiVaultScanOptions = {
   kiroSessionsDir?: string
   kiroV3SessionsDir?: string
   dshSessionsDir?: string
+  chatcodeCliSessionsDir?: string
   /** Orca's chat journal database (`agent-session-domain.db`) for embedded sessions lacking native files. */
   orcaJournalDbPath?: string
   /** Folder workspace id -> directory path for journal records without a pinned launchDirectory. */

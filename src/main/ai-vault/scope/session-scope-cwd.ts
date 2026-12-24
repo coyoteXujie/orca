@@ -156,6 +156,7 @@ export const AI_VAULT_SCOPE_CWD_SOURCES: Record<AiVaultAgent, SessionScopeCwdSou
   'prime-agent': SESSION_HEADER,
   openclaw: SESSION_HEADER,
   dsh: SESSION_HEADER,
+  'chatcode-cli': SESSION_HEADER,
   droid: head((record) => (record.type === 'session_start' ? record.cwd : undefined)),
   gemini: GEMINI,
   grok: {
@@ -195,6 +196,7 @@ export const AI_VAULT_SCOPE_CWD_SOURCES: Record<AiVaultAgent, SessionScopeCwdSou
   copilot: PARSE,
   opencode2: PARSE,
   zcode: PARSE,
+  chatcode: PARSE,
   devin: PARSE,
   kimi: PARSE,
   muse: PARSE,

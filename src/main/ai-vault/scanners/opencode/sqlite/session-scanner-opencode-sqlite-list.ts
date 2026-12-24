@@ -35,7 +35,7 @@ function canReadOpenCodeSessions(db: SyncDatabase): boolean {
 
 function buildSessionListQuery(
   db: SyncDatabase,
-  agent: 'opencode' | 'zcode',
+  agent: 'opencode' | 'zcode' | 'chatcode',
   limited: boolean,
   scoped: boolean,
   importedIntoV2: boolean
@@ -96,7 +96,7 @@ function openCodeV1MigrationCompletedAt(db: SyncDatabase): number | null {
 
 function readSessionRows(
   db: SyncDatabase,
-  agent: 'opencode' | 'zcode',
+  agent: 'opencode' | 'zcode' | 'chatcode',
   limit: number,
   scopePaths: readonly string[] | undefined,
   dbPath: string
@@ -128,7 +128,7 @@ function readSessionRows(
 function rowToCandidate(
   row: SessionRow,
   dbPath: string,
-  agent: 'opencode' | 'zcode'
+  agent: 'opencode' | 'zcode' | 'chatcode'
 ): SessionFileCandidate {
   const mtimeMs =
     typeof row.time_updated === 'number' && row.time_updated > 0
@@ -147,7 +147,7 @@ function rowToCandidate(
 
 function dedupeAndSortSqliteCandidates(
   candidates: SessionFileCandidate[],
-  agent: 'opencode' | 'zcode'
+  agent: 'opencode' | 'zcode' | 'chatcode'
 ): SessionFileCandidate[] {
   const candidatesBySessionId = new Map<string, SessionFileCandidate>()
   for (const candidate of candidates) {
@@ -170,7 +170,7 @@ export async function listOpenCodeSqliteSessions(args: {
   dbPaths: readonly string[]
   limit: number
   issues: AiVaultScanIssue[]
-  agent?: 'opencode' | 'zcode'
+  agent?: 'opencode' | 'zcode' | 'chatcode'
   /** Lists only sessions whose directory is in scope, newest `limit` of them. */
   scopePaths?: readonly string[]
 }): Promise<SessionFileCandidate[]> {

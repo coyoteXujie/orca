@@ -1,6 +1,7 @@
 import { createQoderSessionResumeState } from '../scanners/qoder/session-scanner-qoder-parser'
 import { createAntigravitySessionResumeState } from '../scanners/antigravity/session-scanner-antigravity-parser'
 import { createDshSessionResumeState } from '../scanners/dsh/session-scanner-dsh-parser'
+import { createChatCodeCliSessionResumeState } from '../scanners/chatcode-cli/session-scanner-chatcode-cli-parser'
 import { createSnapshottableCodexResumeState } from '../scanners/codex/session-scanner-codex-resume-restore'
 import { createDroidSessionResumeState } from '../scanners/droid/session-scanner-droid-parser'
 import { createMessageGraphSessionResumeState } from '../scanners/session-scanner-graph-parsers'
@@ -55,6 +56,8 @@ export function resumableStateFactoryFor(
       return (messages) => createAntigravitySessionResumeState(candidate.file, messages)
     case 'dsh':
       return (messages) => createDshSessionResumeState(candidate.file, messages)
+    case 'chatcode-cli':
+      return (messages) => createChatCodeCliSessionResumeState(candidate.file, messages)
     case 'grok':
       return grokAgentHostMetadataPath(candidate.file.path)
         ? (messages) => createCursorSessionResumeState(candidate.file, messages, 'grok')
@@ -68,6 +71,7 @@ export function resumableStateFactoryFor(
     case 'muse':
     case 'opencode':
     case 'opencode2':
+    case 'chatcode':
     case 'zcode':
     case 'rovo':
       return null

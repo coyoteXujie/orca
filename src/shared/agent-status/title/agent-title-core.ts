@@ -7,7 +7,7 @@ import {
 } from './agent-title-glyphs'
 
 import { isDeepSeekBuildTerminalTitle } from './providers/dsb-terminal-title'
-import { isDshTerminalTitle } from './providers/dsh-terminal-title'
+import { isDshFamilyTerminalTitle } from './providers/chatcode-cli-terminal-title'
 
 import { isQoderTerminalTitle } from './providers/qoder-terminal-title'
 import {
@@ -80,11 +80,11 @@ function isDecoratedNonGeminiFrameSegment(segment: string): boolean {
 }
 
 function computeIsGeminiTerminalTitle(title: string): boolean {
-  // Why: native Qoder and DSH markers own titles before the shared Gemini glyphs.
+  // Why: native Qoder and DSH-family (DSH, ChatCode) markers own titles before the shared Gemini glyphs.
   if (isQoderTerminalTitle(title)) {
     return false
   }
-  if (isDshTerminalTitle(title) || isDeepSeekBuildTerminalTitle(title)) {
+  if (isDshFamilyTerminalTitle(title) || isDeepSeekBuildTerminalTitle(title)) {
     return false
   }
   // Why: Gemini OSC glyphs are stronger evidence than any cwd/session text.

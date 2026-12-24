@@ -60,6 +60,7 @@ const logFileResolvers = {
   opencode: () => null,
   opencode2: () => null,
   zcode: () => null,
+  chatcode: () => null,
   grok: (filePath) =>
     isGrokLegacySummaryPath(filePath)
       ? grokTranscriptPathForMetadata(filePath)
@@ -75,7 +76,9 @@ const logFileResolvers = {
   kiro: (filePath) =>
     kiroV3TranscriptPathForManifest(filePath) || kiroTranscriptPathForMetadata(filePath) || null,
   // Compressed .jsonl.zstd DSH logs cannot open as plain text in Monaco; match Codex's .jsonl-only policy.
-  dsh: jsonlLog
+  dsh: jsonlLog,
+  // ChatCode shares DSH's compressed .jsonl.zstd session log format.
+  'chatcode-cli': jsonlLog
 } satisfies Record<AiVaultAgent, LogFileResolver>
 
 export function aiVaultSessionLogFilePath(

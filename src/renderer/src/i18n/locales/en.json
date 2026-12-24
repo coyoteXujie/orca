@@ -4193,7 +4193,9 @@
           "qoder_cn_label": "Qoder CLI China",
           "jcode_label": "Jcode",
           "reasonix_label": "Reasonix",
-          "minimax_code_label": "MiniMax Code"
+          "minimax_code_label": "MiniMax Code",
+          "chatcode_cli_label": "ChatCode CLI",
+          "chatcode_label": "ChatCode"
         }
       },
       "remotePairingCopy": {
@@ -36428,7 +36430,8 @@
     "machinesCount": "{{count}} machines",
     "retryFailedCount": "Retry failed ({{count}})",
     "updateAllCount": "Update all ({{count}})",
-    "updateAvailable": "Update available"
+    "updateAvailable": "Update available",
+    "chatcodeCliProduct": "ChatCode CLI"
   },
   "backgroundWorkerPaused": {
     "title": "Some background work paused after crashing repeatedly",

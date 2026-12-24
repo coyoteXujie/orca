@@ -66,7 +66,7 @@ function sessionNumberColumnSelect(db: SyncDatabase, columnName: string): string
   return columnExists(db, 'session', columnName) ? `s.${columnName}` : '0'
 }
 
-function buildSessionQuery(db: SyncDatabase, agent: 'opencode' | 'zcode'): string {
+function buildSessionQuery(db: SyncDatabase, agent: 'opencode' | 'zcode' | 'chatcode'): string {
   const messageCountSubquery = canCountOpenCodeMessages(db)
     ? `(SELECT COUNT(*) FROM message m
         WHERE m.session_id = s.id
@@ -162,7 +162,7 @@ function previewTextFromJson(json: string | null): string | null {
 function readFirstUserPromptFromOpenCodeDb(
   db: SyncDatabase,
   sessionId: string,
-  agent: 'opencode' | 'zcode'
+  agent: 'opencode' | 'zcode' | 'chatcode'
 ): string | null {
   if (!canReadOpenCodeMessageParts(db)) {
     return null
@@ -214,7 +214,7 @@ function readFirstUserPromptFromOpenCodeDb(
 function readOpeningUserPromptFromOpenCodeDb(
   db: SyncDatabase,
   sessionId: string,
-  agent: 'opencode' | 'zcode'
+  agent: 'opencode' | 'zcode' | 'chatcode'
 ): string | null {
   try {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The query projects one bounded JSON-quoted text column.
@@ -250,7 +250,10 @@ function readOpeningUserPromptFromOpenCodeDb(
   }
 }
 
-function buildPreviewQuery(db: SyncDatabase, agent: 'opencode' | 'zcode'): string | null {
+function buildPreviewQuery(
+  db: SyncDatabase,
+  agent: 'opencode' | 'zcode' | 'chatcode'
+): string | null {
   if (!canReadOpenCodeMessageParts(db)) {
     return null
   }
@@ -283,7 +286,7 @@ export async function parseOpenCodeSqliteSession(args: {
   dbPath: string
   sessionId: string
   platform: NodeJS.Platform
-  agent?: 'opencode' | 'zcode'
+  agent?: 'opencode' | 'zcode' | 'chatcode'
 }): Promise<AiVaultSession | null> {
   return readOpenCodeDatabase({
     dbPath: args.dbPath,
@@ -296,7 +299,7 @@ export function readOpenCodeSqliteSession(args: {
   dbPath: string
   sessionId: string
   platform: NodeJS.Platform
-  agent?: 'opencode' | 'zcode'
+  agent?: 'opencode' | 'zcode' | 'chatcode'
 }): AiVaultSession | null {
   const { db, dbPath, sessionId, platform } = args
   if (!canReadOpenCodeSessions(db)) {

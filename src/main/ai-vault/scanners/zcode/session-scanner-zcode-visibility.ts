@@ -1,6 +1,6 @@
 /** Keep ZCode's hidden transcript messages out of every AI Vault read path. */
 export function zcodeVisibleMessageFilter(
-  agent: 'opencode' | 'zcode',
+  agent: 'opencode' | 'zcode' | 'chatcode',
   column: 'm.data' | 'data' = 'm.data'
 ): string {
   return agent === 'zcode'

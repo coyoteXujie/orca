@@ -124,6 +124,9 @@ const NATIVE_CHAT_AGENT_PROFILES: Record<NativeChatAgent, NativeChatAgentProfile
   goose: null,
   // Orca knows no skill folders of theirs; their sessions report what they load as commands.
   kilo: null,
+  // ChatCode is Kilo's sibling fork: Orca knows no skill folders of its own, and a live
+  // session reports whatever commands it loads.
+  chatcode: null,
   'mimo-code': null,
   'minimax-code': null,
   // OMP expands `/skill:<name>` from its own roots, `.agents/skills`, and project folders of

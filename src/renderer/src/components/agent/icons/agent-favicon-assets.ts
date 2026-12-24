@@ -29,6 +29,8 @@ import museUrl from '../../../../../shared/agent-icons/muse.png?url'
 import zcodeUrl from '../../../../../shared/agent-icons/zcode.png?url'
 import openclawUrl from '../../../../../shared/agent-icons/openclaw.png?url'
 import dshUrl from '../../../../../shared/agent-icons/dsh.png?url'
+import chatcodeUrl from '../../../../../shared/agent-icons/chatcode.png?url'
+import chatcodeCliUrl from '../../../../../shared/agent-icons/chatcode-cli.png?url'
 import reasonixUrl from '../../../../../shared/agent-icons/reasonix.png?url'
 import jcodeUrl from '../../../../../shared/agent-icons/jcode.png?url'
 import codebuddyUrl from '../../../../../shared/agent-icons/codebuddy.png?url'
@@ -64,6 +66,8 @@ export const AGENT_FAVICON_ASSETS: Partial<Record<TuiAgent, string>> = {
   devin: devinUrl,
   muse: museUrl,
   dsh: dshUrl,
+  chatcode: chatcodeUrl,
+  'chatcode-cli': chatcodeCliUrl,
   reasonix: reasonixUrl,
   zcode: zcodeUrl,
   openclaw: openclawUrl,

@@ -24,7 +24,7 @@ import type {
 import { scopeOnlyScan, scopeWalksAgentFiles } from '../../../scope/session-scope-cwd'
 
 export async function discoverStandaloneSqliteSessions(
-  agent: 'zcode' | 'devin',
+  agent: 'zcode' | 'devin' | 'chatcode',
   dbPath: string,
   options: AiVaultScanOptions,
   limit: number,

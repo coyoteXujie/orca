@@ -96,7 +96,7 @@ function captureRole(role: string | null): TranscriptMessageRole | null {
   return role === 'user' || role === 'assistant' ? role : null
 }
 
-function buildCaptureQuery(db: SyncDatabase, agent: 'opencode' | 'zcode'): string {
+function buildCaptureQuery(db: SyncDatabase, agent: 'opencode' | 'zcode' | 'chatcode'): string {
   return `SELECT m.id AS message_id,
                  json_extract(m.data, '$.role') AS role,
                  json_extract(p.data, '$.type') AS part_type,
@@ -118,7 +118,7 @@ function buildCaptureQuery(db: SyncDatabase, agent: 'opencode' | 'zcode'): strin
 export function readOpenCodeSessionMessages(
   db: SyncDatabase,
   sessionId: string,
-  agent: 'opencode' | 'zcode' = 'opencode'
+  agent: 'opencode' | 'zcode' | 'chatcode' = 'opencode'
 ): TranscriptMessage[] {
   const agentName = agent === 'zcode' ? 'ZCode' : 'OpenCode'
   if (!canReadOpenCodeMessageParts(db)) {
@@ -205,7 +205,7 @@ export async function captureOpenCodeSqliteSession(args: {
   dbPath: string
   sessionId: string
   platform: NodeJS.Platform
-  agent?: 'opencode' | 'zcode'
+  agent?: 'opencode' | 'zcode' | 'chatcode'
 }): Promise<OpenCodeSqliteCapture> {
   return readOpenCodeDatabase({
     dbPath: args.dbPath,

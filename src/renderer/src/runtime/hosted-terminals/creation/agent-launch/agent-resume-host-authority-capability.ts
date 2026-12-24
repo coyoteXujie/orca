@@ -46,6 +46,8 @@ const RESUME_HOST_AUTHORITY_CAPABILITY_BY_AGENT = {
   omp: AGENT_SESSION_OMP_RESUME_PATH_RUNTIME_CAPABILITY,
   kimi: AGENT_SESSION_KIMI_RESUME_RUNTIME_CAPABILITY,
   dsh: AGENT_SESSION_DSH_RESUME_RUNTIME_CAPABILITY,
+  // ChatCode's `--resume <id>` uses the generic terminal resume path; no new host capability is needed.
+  'chatcode-cli': undefined,
   // Why: jcode resumed by id (--resume <id>) through the same host-authority session enum the generic probe covers.
   jcode: undefined,
   kiro: AGENT_SESSION_KIRO_RESUME_RUNTIME_CAPABILITY,

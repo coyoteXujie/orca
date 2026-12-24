@@ -42,5 +42,7 @@ export const MOBILE_AGENT_ICON_ASSETS: Partial<Record<TuiAgent, ImageSourcePropT
   openclaw: 38,
   jcode: 39,
   reasonix: 40,
-  'minimax-code': 41
+  'minimax-code': 41,
+  chatcode: 43,
+  'chatcode-cli': 42
 }
