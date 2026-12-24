@@ -43,9 +43,12 @@ jobs:
             exit 0
           fi
 
+          # Only recent runs count: a job stuck queued on a scarce runner stays
+          # "queued" forever and would otherwise block every later wake-up.
           active=$(api "repos/$REPO/actions/workflows/$TARGET_WORKFLOW/runs?branch=$TARGET_REF&per_page=20" \
-            --jq '[.workflow_runs[] | select(.status == "in_progress" or .status == "queued")] | length')
-          echo "Runs in flight for $TARGET_REF: $active"
+            --jq --arg cutoff "$(date -u -d '40 minutes ago' +%Y-%m-%dT%H:%M:%SZ)" \
+            '[.workflow_runs[] | select((.status == "in_progress" or .status == "queued") and .created_at > $cutoff)] | length')
+          echo "Runs in flight for $TARGET_REF within the last 40 minutes: $active"
           if [ "$active" -gt 0 ]; then
             echo "A build is already queued or running; skipping this wake-up."
             exit 0
