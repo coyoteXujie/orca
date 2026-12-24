@@ -21,6 +21,10 @@ on:
       - develop
     paths:
       - .github/workflows/package-build.yml
+  # macOS hosted capacity queues and then cancels jobs during the busy hours; a run
+  # at 03:00 UTC is the window where the repo's own macos-15 jobs did acquire runners.
+  schedule:
+    - cron: '0 3 * * *'
   workflow_dispatch:
     inputs:
       ref:
