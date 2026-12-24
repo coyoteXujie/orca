@@ -49,12 +49,25 @@ jobs:
       matrix:
         include:
           # macos-15 is a native arm64 pool, so no cross-architecture install is
-          # needed. Hosted macOS pools can cancel a queued job with "not acquired by
-          # Runner of type hosted"; re-run the failed jobs when that happens.
-          - name: macOS arm64
+          # needed. A queued macOS job can be cancelled with "not acquired by Runner
+          # of type hosted" when capacity is short, and GitHub does not retry it, so
+          # three identical jobs race: whichever acquires a runner first wins, and a
+          # cancelled job costs nothing.
+          - name: macOS arm64 (a)
             os: macos-15
             platform: darwin
             arch: arm64
+            slot: a
+          - name: macOS arm64 (b)
+            os: macos-15
+            platform: darwin
+            arch: arm64
+            slot: b
+          - name: macOS arm64 (c)
+            os: macos-15
+            platform: darwin
+            arch: arm64
+            slot: c
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     env:
@@ -119,7 +132,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: build-log-${{ matrix.platform }}-${{ matrix.arch }}
+          name: build-log-${{ matrix.platform }}-${{ matrix.arch }}-${{ matrix.slot }}
           path: build.log
           if-no-files-found: ignore
           retention-days: 3
@@ -163,7 +176,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: orca-${{ matrix.platform }}-${{ matrix.arch }}
+          name: orca-${{ matrix.platform }}-${{ matrix.arch }}-${{ matrix.slot }}
           path: artifact/*
           if-no-files-found: error
           retention-days: 14
