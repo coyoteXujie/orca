@@ -46,8 +46,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # One Intel runner packages both macOS slices: pnpm install:release fetches
-          # arm64 and x64 native modules, so the arm64 runner pool is not needed.
+          # One Intel runner packages both macOS slices: the extra install fetches
+          # arm64 and x64 native modules, so the capacity-constrained arm64 pool is
+          # not needed at all.
           - name: macOS x64 + arm64
             os: macos-15-intel
             platform: darwin
