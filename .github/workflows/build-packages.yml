@@ -9,6 +9,9 @@ name: Build packages
 # secret for, and config/electron-builder.config.cjs only requires them on the
 # ORCA_*_RELEASE / ORCA_*_HOURLY / ORCA_*_ADHOC paths. With none of those set, macOS
 # falls back to ad-hoc signing and Windows lets electron-builder skip signtool.
+#
+# macOS arm64 runners are capacity-constrained and a queued job can be cancelled with
+# "not acquired by Runner of type hosted"; re-run the failed jobs when that happens.
 on:
   # A change to this file builds once, so the workflow proves itself on the commit that adds it.
   push:
