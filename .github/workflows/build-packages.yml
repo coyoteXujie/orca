@@ -46,14 +46,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS arm64
-            os: macos-15
-            platform: darwin
-            arch: arm64
-          - name: macOS x64
+          # One Intel runner packages both macOS slices: pnpm install:release fetches
+          # arm64 and x64 native modules, so the arm64 runner pool is not needed.
+          - name: macOS x64 + arm64
             os: macos-15-intel
             platform: darwin
-            arch: x64
+            arch: both
           - name: Linux x64
             os: ubuntu-24.04
             platform: linux
@@ -107,6 +105,12 @@ jobs:
       - name: Install dependencies
         shell: bash
         run: bash .github/scripts/install-desktop-dependencies.sh
+
+      # A cross-architecture macOS build needs the arm64 and x64 native modules present.
+      - name: Install cross-architecture native modules
+        if: matrix.arch == 'both'
+        shell: bash
+        run: pnpm install --frozen-lockfile --cpu=current,x64,arm64
 
       # out/mobile-web and the mobile-aware lint passes resolve React Native/Expo from here.
       - uses: ./.github/actions/install-mobile-dependencies
@@ -166,8 +170,14 @@ jobs:
           ORCA_LOCAL_BUILD_VERSION: ${{ steps.version.outputs.value }}
           ORCA_BUILD_COMMIT: ${{ github.sha }}
         run: |
+          arch_args=()
+          if [[ "${{ matrix.arch }}" == 'both' ]]; then
+            arch_args=(--x64 --arm64)
+          else
+            arch_args=("--${{ matrix.arch }}")
+          fi
           pnpm exec electron-builder --config config/electron-builder.config.cjs \
-            --mac dmg zip --${{ matrix.arch }} --publish never
+            --mac dmg zip "${arch_args[@]}" --publish never
 
       - name: Package Linux
         if: matrix.platform == 'linux'
