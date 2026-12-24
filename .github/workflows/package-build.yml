@@ -46,11 +46,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macos-14 is a native arm64 pool, so the job needs no cross-architecture
-          # native modules. Any hosted macOS pool can be cancelled with "not acquired
-          # by Runner of type hosted"; re-run the failed jobs when that happens.
+          # macos-15 is a native arm64 pool, so no cross-architecture install is
+          # needed. Hosted macOS pools can cancel a queued job with "not acquired by
+          # Runner of type hosted"; re-run the failed jobs when that happens.
           - name: macOS arm64
-            os: macos-14
+            os: macos-15
             platform: darwin
             arch: arm64
     runs-on: ${{ matrix.os }}
