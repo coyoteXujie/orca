@@ -1,4 +1,4 @@
-name: Build packages
+name: Package build
 
 # Builds unsigned installers for macOS (arm64 + x64), Linux (x64) and Windows (x64) on
 # GitHub-hosted runners, then uploads them as workflow artifacts. Nothing is published:
@@ -18,7 +18,7 @@ on:
     branches:
       - develop
     paths:
-      - .github/workflows/build-packages.yml
+      - .github/workflows/package-build.yml
   workflow_dispatch:
     inputs:
       ref:
