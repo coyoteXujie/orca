@@ -1,0 +1,59 @@
+name: macOS arm64 package retry
+
+# GitHub runs `schedule` triggers only on the default branch, which is why this
+# scheduler lives on main while the build itself lives on develop.
+#
+# Hosted macOS runners are capacity-constrained: a queued job can be cancelled with
+# "not acquired by Runner of type hosted" without ever running. This wake-up retries
+# every 30 minutes until the artifact exists, then stops dispatching on its own.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: macos-arm64-package-retry
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Dispatch the package build when the artifact is still missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TARGET_WORKFLOW: package-build.yml
+          TARGET_REF: develop
+          ARTIFACT_PREFIX: orca-darwin-arm64
+        run: |
+          set -euo pipefail
+          api() { gh api "$@"; }
+
+          artifact_count=$(api "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq "[.artifacts[] | select(.name | startswith(\"$ARTIFACT_PREFIX\")) | select(.expired == false)] | length")
+          echo "Existing $ARTIFACT_PREFIX artifacts: $artifact_count"
+          if [ "$artifact_count" -gt 0 ]; then
+            echo "Artifact already present; nothing left to do."
+            exit 0
+          fi
+
+          # Only recent runs count: a job stuck queued on a scarce runner stays
+          # "queued" forever and would otherwise block every later wake-up.
+          active=$(api "repos/$REPO/actions/workflows/$TARGET_WORKFLOW/runs?branch=$TARGET_REF&per_page=20" \
+            --jq --arg cutoff "$(date -u -d '40 minutes ago' +%Y-%m-%dT%H:%M:%SZ)" \
+            '[.workflow_runs[] | select((.status == "in_progress" or .status == "queued") and .created_at > $cutoff)] | length')
+          echo "Runs in flight for $TARGET_REF within the last 40 minutes: $active"
+          if [ "$active" -gt 0 ]; then
+            echo "A build is already queued or running; skipping this wake-up."
+            exit 0
+          fi
+
+          echo "Dispatching $TARGET_WORKFLOW on $TARGET_REF."
+          api --method POST "repos/$REPO/actions/workflows/$TARGET_WORKFLOW/dispatches" \
+            -f ref="$TARGET_REF"
