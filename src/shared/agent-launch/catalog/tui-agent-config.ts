@@ -4,16 +4,12 @@ import {
   skipsLinuxOrcaCliRename
 } from '../../cli/orca-cli-command-name'
 import type { TuiAgentConfig, TuiAgentConfigSource } from './tui-agent-config-types'
-import { CHATCODE_CLI_TUI_AGENT_CONFIG } from './tui-agent-config-chatcode-cli'
+import {
+  CHATCODE_CLI_TUI_AGENT_CONFIG,
+  CHATCODE_TUI_AGENT_CONFIG
+} from './tui-agent-config-chatcode-cli'
+import { resolveTuiAgentConfig } from './tui-agent-config-resolve'
 import { MINIMAX_CODE_SUBCOMMANDS } from '../../agent-status/process/minimax-code-non-interactive-command'
-
-function resolveTuiAgentConfig(source: TuiAgentConfigSource): TuiAgentConfig {
-  return {
-    ...source,
-    launchCmd: source.launchCmd ?? source.detectCmd,
-    expectedProcess: source.expectedProcess ?? source.detectCmd
-  }
-}
 
 const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
   claude: {
@@ -334,11 +330,7 @@ const TUI_AGENT_CONFIG_SOURCE: Record<TuiAgent, TuiAgentConfigSource> = {
     submitRetryDelayMs: 1000,
     submitRetryBudgetMs: 30_000
   },
-  // ChatCode (China Unicom) is an OpenCode/Kilo fork whose CLI lives in a versioned VS Code
-  // extension folder; a terminal launch needs the user's own `chatcode` on PATH, while Orca's
-  // Chat resolves the extension binary itself. `code` is that binary's name, but VS Code runs
-  // under it too, so never match a process on it.
-  chatcode: { detectCmd: 'chatcode', promptInjectionMode: 'stdin-after-start' },
+  chatcode: CHATCODE_TUI_AGENT_CONFIG,
   'chatcode-cli': CHATCODE_CLI_TUI_AGENT_CONFIG,
   zcode: {
     detectCmd: 'zcode',
