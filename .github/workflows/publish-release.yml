@@ -1,0 +1,133 @@
+name: Publish release
+
+# Collects the unsigned installers that package-build.yml already produced and
+# attaches them to a GitHub release, so the four platforms sit behind one link
+# instead of four workflow-artifact downloads (which expire).
+#
+# Run ids are inputs on purpose: artifacts are immutable evidence of a specific
+# commit, so a release is reproducible from this file alone.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v1.4.214-chatcode.1
+      run_ids:
+        description: Comma-separated workflow run ids to download artifacts from
+        required: true
+        default: '51624127177,51531731809'
+  push:
+    branches:
+      - develop
+    paths:
+      - .github/workflows/publish-release.yml
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || 'v1.4.214-chatcode.1' }}
+      RUN_IDS: ${{ inputs.run_ids || '51624127177,51531731809' }}
+    steps:
+      - name: Download the artifacts from the recorded runs
+        run: |
+          set -euo pipefail
+          mkdir -p staging
+
+          for run_id in ${RUN_IDS//,/ }; do
+            echo "== run $run_id"
+            artifacts=$(gh api "repos/$REPO/actions/runs/$run_id/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select(.expired == false) | .name] | .[]')
+            for name in $artifacts; do
+              case "$name" in
+                build-log-*) echo "skipping $name"; continue ;;
+              esac
+              echo "downloading $name"
+              gh run download "$run_id" --repo "$REPO" --name "$name" --dir "staging/$name"
+            done
+          done
+
+          echo "== collected files"
+          find staging -type f -printf '%10s  %p\n' | sort -k2
+
+      - name: Fail when a platform is missing
+        run: |
+          set -euo pipefail
+          count=$(find staging -type f \( -name '*.dmg' -o -name '*.zip' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.exe' \) | wc -l)
+          echo "installer files: $count"
+          if [ "$count" -lt 4 ]; then
+            echo "Expected at least one installer per platform." >&2
+            exit 1
+          fi
+
+      - name: Write the release notes
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          Orca with the ChatCode agent patches, built from the `develop` branch of this fork.
+
+          **These builds are unsigned.** Signing and notarization need certificates this
+          fork has no secrets for, so macOS falls back to ad-hoc signing and Windows skips
+          signtool entirely.
+
+          ## Installing on macOS
+
+          Gatekeeper refuses an unsigned app on first launch. Either right-click the app and
+          choose Open, or clear the quarantine flag:
+
+          ```sh
+          xattr -d com.apple.quarantine /Applications/Orca.app
+          ```
+
+          `arm64` is for Apple Silicon, `x64` is for Intel.
+
+          ## Installing on Windows
+
+          SmartScreen shows a blue warning. Choose **More info → Run anyway**.
+
+          ## Installing on Linux
+
+          The AppImage runs directly. For the deb and rpm packages, install with your
+          distribution's package manager.
+
+          ## What is in here
+
+          | Platform | File |
+          | --- | --- |
+          | macOS Apple Silicon | `orca-macos-arm64.dmg` |
+          | macOS Intel | `orca-macos-x64.dmg` |
+          | Windows x64 | `orca-windows-setup.exe` |
+          | Linux x64 | `orca-linux.AppImage` / `.deb` / `.rpm` |
+
+          The macOS builds also ship a `.zip` for tooling that prefers it.
+          EOF
+          cat notes.md
+
+      - name: Create or update the release
+        run: |
+          set -euo pipefail
+          files=$(find staging -type f ! -name '*.blockmap' ! -name 'latest*.yml' ! -name '*.yml' ! -name '*.yaml')
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $TAG exists; uploading the missing assets."
+            gh release upload "$TAG" --repo "$REPO" --clobber $files
+          else
+            gh release create "$TAG" --repo "$REPO" \
+              --title "Orca 1.4.214 + ChatCode (unsigned)" \
+              --notes-file notes.md \
+              --target develop \
+              $files
+          fi
+          gh release view "$TAG" --repo "$REPO" --json url,assets \
+            --jq '{url: .url, assets: [.assets[] | {name: .name, size: .size}]}'
