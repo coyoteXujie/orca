@@ -4,6 +4,7 @@ name: Publish release
 # attaches them to a GitHub release, so the four platforms sit behind one link
 # instead of four workflow-artifact downloads (which expire).
 #
+# Re-triggered once: the first push did not register this workflow at all.
 # Run ids are inputs on purpose: artifacts are immutable evidence of a specific
 # commit, so a release is reproducible from this file alone.
 on:
