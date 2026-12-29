@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acpLaunchSpecFor } from '../acp/launch/acp-launch-registry'
+import { acpLaunchSpecFor } from '../agent-acp/acp-launch-registry'
 import { CHATCODE_LAUNCH_SPEC } from './chatcode-acp-launch-spec'
 
 describe('ChatCode ACP launch spec', () => {

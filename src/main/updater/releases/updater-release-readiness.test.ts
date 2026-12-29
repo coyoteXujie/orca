@@ -22,10 +22,12 @@ vi.mock('../../network/http-client', () => ({
   getMainHttpClient: () => ({ fetch: mainHttpFetchMock, proxySession: () => null })
 }))
 
+import { MAIN_RELEASE_REPO } from '#shared/updater/release-channel'
+
 const ORIGINAL_PLATFORM = process.platform
 const ORIGINAL_ARCH = process.arch
 const ORIGINAL_RESOURCES_PATH = process.resourcesPath
-const RELEASES = 'https://github.com/stablyai/orca/releases'
+const RELEASES = `https://github.com/${MAIN_RELEASE_REPO}/releases`
 
 const tempDirs: string[] = []
 
@@ -140,7 +142,7 @@ describe('updater-release-readiness', () => {
     'https://raw.githubusercontent.com/org/project/main/readme',
     `${RELEASES}/download/v1.4.322/orca-linux.AppImage`,
     `${RELEASES}/download/v1.4.321/other.AppImage`,
-    'https://github.com/login?return_to=%2Fstablyai%2Forca',
+    'https://github.com/login?return_to=%2FcoyoteXujie%2Forca',
     'https://sso.corp.example.com/auth',
     'http://objects.githubusercontent.com/insecure',
     'https://objects.githubusercontent.com:8443/asset',

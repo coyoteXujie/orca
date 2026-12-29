@@ -4,7 +4,7 @@ import {
   isChatCodeCliSessionLogPath,
   selectChatCodeCliCanonicalGenerationFiles
 } from '../../../../shared/chatcode-cli-session-log'
-import type { AiVaultAgentSource } from '../../discovery/session-scanner-agent-sources'
+import type { AiVaultAgentSource } from '../../discovery/ai-vault-agent-source'
 
 export function getChatCodeCliHome(): string {
   return process.env.CHATCODE_CLI_HOME?.trim() || join(homedir(), '.chatcode-cli')
