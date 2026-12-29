@@ -1237,7 +1237,9 @@ module.exports = {
   npmRebuild: true,
   publish: {
     provider: 'github',
-    owner: 'stablyai',
+    // This fork publishes its own builds; upstream's owner would stamp an app-update.yml that makes
+    // every installed copy look for stock Orca releases and offer an update without the ChatCode agents.
+    owner: 'coyoteXujie',
     repo: devChannelRepo ?? 'orca',
     // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
     releaseType: devChannelRepo ? 'prerelease' : 'draft',

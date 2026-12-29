@@ -1,5 +1,5 @@
 import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
-import { normalizeTagToVersion } from '#shared/updater/release-channel'
+import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '#shared/updater/release-channel'
 import { compareVersions, isPrereleaseVersion, isValidVersion } from './updater-fallback'
 import {
   getPlatformManifestStatus,
@@ -9,7 +9,8 @@ import {
 import { raceWithAbort } from './updater-release-delay'
 import { isHeldForDaemonProtocol } from './updater-daemon-protocol-hold'
 
-const LATEST_RELEASE_URL = 'https://github.com/stablyai/orca/releases/latest'
+// Follow this fork's own releases: upstream tags name a stock build without the ChatCode agents.
+const LATEST_RELEASE_URL = `https://github.com/${MAIN_RELEASE_REPO}/releases/latest`
 let inFlightLatestReleaseTag: Promise<string | null> | null = null
 
 async function resolveLatestStableTagName(signal?: AbortSignal): Promise<string | null> {
@@ -28,7 +29,11 @@ async function resolveLatestStableTagName(signal?: AbortSignal): Promise<string 
         return null
       }
       const target = new URL(response.redirectUrl, LATEST_RELEASE_URL)
-      const match = target.pathname.match(/^\/stablyai\/orca\/releases\/tag\/([^/]+)$/)
+      // Escape the repo for the pattern: `coyoteXujie/orca` is literal, but a slash stays safe.
+      const tagPath = new RegExp(
+        `^/${MAIN_RELEASE_REPO.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/releases/tag/([^/]+)$`
+      )
+      const match = target.pathname.match(tagPath)
       if (target.origin !== 'https://github.com' || !match) {
         return null
       }

@@ -14,7 +14,12 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> = 
 /** Keep dev tags out of the 10-entry main releases feed, where hourlies would evict stable/RC updates. */
 export const HOURLY_RELEASE_REPO = 'stablyai/orca-hourly'
 export const ADHOC_RELEASE_REPO = 'stablyai/orca-adhoc'
-export const MAIN_RELEASE_REPO = 'stablyai/orca'
+/**
+ * This fork publishes its own builds, so every release URL pointing here must stay inside the fork:
+ * following upstream would offer a stock Orca that lacks the ChatCode agents, and installing it
+ * would silently drop the patch set. Kept in one place so no feed can drift back to `stablyai/orca`.
+ */
+export const MAIN_RELEASE_REPO = 'coyoteXujie/orca'
 
 /** The dev channels, each published to its own repo rather than the main one. */
 const DEDICATED_REPO_CHANNELS = ['hourly', 'adhoc'] as const
