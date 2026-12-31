@@ -1048,6 +1048,8 @@ module.exports = {
     // Assets.car lets macOS 26+ render the layered icon; icon.icns alone freezes in an old bevel.
     extendInfo: { ...macUsageDescriptions, CFBundleIconName: 'icon' },
     // Local macOS builds need no release credentials; hardening/notarization stay on explicit release paths.
+    // Without this, an unsigned build keeps Electron's linker-signed stub, so macOS SIGKILLs it on launch.
+    ...(isMacRelease ? {} : { identity: '-' }),
     hardenedRuntime: isMacRelease,
     // Dev notarization preserves TCC identifier/team identity across cdhash changes; unticketed hourly updates otherwise lose folder grants with EPERM and no prompt.
     notarize: isMacRelease,

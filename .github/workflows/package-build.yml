@@ -7,10 +7,14 @@ name: Package build
 # --publish never, so the stablyai release feed configured in
 # config/electron-builder.config.cjs is never contacted.
 #
-# Unsigned is deliberate. Signing and notarization need certificates this fork has no
-# secret for, and config/electron-builder.config.cjs only requires them on the
+# Ad-hoc signed, not notarized. Signing and notarization need certificates this fork has
+# no secret for, and config/electron-builder.config.cjs only requires them on the
 # ORCA_*_RELEASE / ORCA_*_HOURLY / ORCA_*_ADHOC paths. With none of those set, macOS
-# falls back to ad-hoc signing and Windows lets electron-builder skip signtool.
+# signs ad-hoc (identity "-") and Windows lets electron-builder skip signtool.
+#
+# The ad-hoc signature is not optional: a build that skips signing keeps Electron's
+# linker-signed stub and macOS SIGKILLs it on launch. The verify step below fails the
+# job instead of uploading a bundle nobody can open.
 #
 # The matrix currently holds only macOS arm64: Windows x64, Linux x64 and macOS x64
 # artifacts were already produced, and only the arm64 slice is missing. Add rows back
@@ -145,6 +149,22 @@ jobs:
         run: |
           pnpm exec electron-builder --config config/electron-builder.config.cjs \
             --mac dmg zip --${{ matrix.arch }} --publish never
+
+      - name: Verify the packaged app is properly signed
+        shell: bash
+        run: |
+          set -euo pipefail
+          app=dist/mac-arm64/Orca.app
+          if [ ! -d "$app" ]; then
+            app=$(ls -d dist/mac*/Orca.app | head -1)
+          fi
+          # Fails for the old stub signature: "code has no resources but signature indicates they must be present".
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dvv "$app" 2>&1 | grep -qE 'flags=0x[0-9a-f]*\(.*adhoc'
+          test -f "$app/Contents/_CodeSignature/CodeResources"
+          # A stock app-update.yml sends every installed copy to upstream releases.
+          grep -q 'owner: coyoteXujie' "$app/Contents/Resources/app-update.yml"
+          echo "signature and update feed look right"
 
       - name: Collect artifacts
         shell: bash
