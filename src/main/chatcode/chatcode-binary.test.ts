@@ -75,3 +75,42 @@ describe('chatcode CLI resolution', () => {
     ).toEqual([])
   })
 })
+
+describe('chatcode platform filtering', () => {
+  it('skips a newer folder built for another target', () => {
+    const home = extensionRoot()
+    const extensions = join(home, '.vscode', 'extensions')
+    mkdirSync(extensions, { recursive: true })
+    const foreignPlatform = process.platform === 'linux' ? 'darwin' : 'linux'
+    const newer = installExtension(
+      extensions,
+      `chinaunicom-software.yuanjingchatcode-1.9.0-${foreignPlatform}-x64`
+    )
+    const local = installExtension(
+      extensions,
+      `chinaunicom-software.yuanjingchatcode-1.2.6-${process.platform}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`
+    )
+    const found = chatCodeBinaries({
+      env: {},
+      homePath: home
+    })
+    expect(newer).not.toBe(local)
+    expect(found).toEqual([local])
+  })
+
+  it('ranks versions numerically even with a target suffix', () => {
+    const home = extensionRoot()
+    const extensions = join(home, '.vscode', 'extensions')
+    mkdirSync(extensions, { recursive: true })
+    const target = `${process.platform}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`
+    const older = installExtension(
+      extensions,
+      `chinaunicom-software.yuanjingchatcode-1.2.6-${target}`
+    )
+    const newer = installExtension(
+      extensions,
+      `chinaunicom-software.yuanjingchatcode-1.2.10-${target}`
+    )
+    expect(chatCodeBinaries({ env: {}, homePath: home })).toEqual([newer, older])
+  })
+})

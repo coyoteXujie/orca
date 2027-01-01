@@ -6,6 +6,11 @@ import { join } from 'node:path'
 // folder's own `bin/code`; nothing named `chatcode` is on PATH, and each release installs into a
 // versioned folder, so a launch resolves the newest installed one instead of a fixed command name.
 const EXTENSION_FOLDER = /^chinaunicom-software\.yuanjingchatcode-(.+)$/i
+// Released as `<version>-<platform>-<arch>`, and the extension host keeps a folder for every target
+// it ever installed (a Linux copy pulled in by Settings Sync, an x64 build on Apple silicon), so the
+// newest folder alone can name a binary this machine cannot exec.
+const EXTENSION_TARGET = /^(.*?)-([a-z]+)-(x64|arm64|ia32)$/i
+const ARCH_ALIASES: Record<string, readonly string[]> = { arm64: ['arm64', 'aarch64'] }
 const EXTENSION_HOST_FOLDERS = ['.vscode', '.vscode-insiders'] as const
 
 export type ChatCodeBinaryInput = {
@@ -44,7 +49,22 @@ function extensionRoots(input: ChatCodeBinaryInput): string[] {
   ]
 }
 
-/** Every installed ChatCode CLI, newest release first, as absolute `<folder>/bin/code` paths. */
+/** A release suffix that names another OS or CPU than the one running, so its binary cannot exec here. */
+function namesForeignTarget(release: string): boolean {
+  const target = EXTENSION_TARGET.exec(release)
+  if (!target) {
+    return false
+  }
+  const [, , platformName, architecture] = target
+  if ((platformName ?? '').toLowerCase() !== process.platform) {
+    return true
+  }
+  const arch = (architecture ?? '').toLowerCase()
+  const wanted = ARCH_ALIASES[process.arch] ?? [process.arch]
+  return !wanted.includes(arch)
+}
+
+/** Every installed ChatCode CLI for this platform, newest release first, as `<folder>/bin/code` paths. */
 export function chatCodeBinaries(input: ChatCodeBinaryInput): string[] {
   const found: { release: string; binary: string }[] = []
   for (const root of extensionRoots(input)) {
@@ -56,14 +76,18 @@ export function chatCodeBinaries(input: ChatCodeBinaryInput): string[] {
     }
     for (const entry of entries) {
       const release = EXTENSION_FOLDER.exec(entry)?.[1]
-      if (!release) {
+      if (!release || namesForeignTarget(release)) {
         continue
       }
       const binary = join(root, entry, 'bin', process.platform === 'win32' ? 'code.cmd' : 'code')
       if (!existsSync(binary)) {
         continue
       }
-      found.push({ release, binary })
+      // Rank on the version alone: the target suffix would otherwise compare as version parts.
+      found.push({
+        release: EXTENSION_TARGET.exec(release)?.[1] ?? release,
+        binary
+      })
     }
   }
   return found
