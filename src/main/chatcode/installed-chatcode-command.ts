@@ -6,6 +6,7 @@ import type {
 import type { AiVaultSearchResponse } from '#shared/ai-vault/search/ai-vault-search-types'
 import { buildAiVaultResumeCommand } from '#shared/ai-vault/resume/ai-vault-resume-command'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { isWslUncPath } from '#shared/file-access/wsl-paths'
 import { resolveChatCodeBinary } from './chatcode-binary'
 
 /** A hit whose transcript this machine scans: only then does this machine's binary apply. */
@@ -28,7 +29,9 @@ export async function withInstalledChatCodeCommand(
   args: Pick<AiVaultPrepareSessionResumeArgs, 'agent' | 'filePath'> | { agent?: string },
   result: AiVaultPrepareSessionResumeResult
 ): Promise<AiVaultPrepareSessionResumeResult> {
-  if (args.agent !== 'chatcode') {
+  // A transcript under a WSL or SSH share belongs to that host's shell, where this path is wrong.
+  const filePath = 'filePath' in args ? args.filePath : undefined
+  if (args.agent !== 'chatcode' || (filePath && isWslUncPath(filePath))) {
     return result
   }
   const installedAgentCommand = installedChatCodeCommand()

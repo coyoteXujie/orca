@@ -143,7 +143,10 @@ export async function resolveAgentTerminalCreateOptions(
     return launch
   }
   const qoderLaunch = await resolveQoderLaunchCommand(launch, workspace, store, runtime)
-  const chatCodeLaunch = resolveChatCodeLaunchCommand(qoderLaunch)
+  // An SSH workspace runs on that machine, where this one's extension path means nothing.
+  const chatCodeLaunch = workspace.connectionId
+    ? qoderLaunch
+    : resolveChatCodeLaunchCommand(qoderLaunch)
   return runtime ? { ...chatCodeLaunch, launchRuntime: runtime } : chatCodeLaunch
 }
 
