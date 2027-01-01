@@ -67,6 +67,26 @@ describe('ChatCode terminal launch', () => {
     expect(launch.command).toBe('/opt/my-chatcode')
   })
 
+  it('still substitutes when Orca appended its own flags such as --auto', () => {
+    const binary = installedExtension()
+    const launch = resolveChatCodeLaunchCommand({
+      launchAgent: 'chatcode',
+      command: 'chatcode --auto',
+      launchConfig: { agentCommand: 'chatcode --auto' }
+    } as never)
+    expect(launch.command).toBe(`${binary} --auto`)
+  })
+
+  it('leaves a Command setting naming another program untouched even with flags', () => {
+    installedExtension()
+    const launch = resolveChatCodeLaunchCommand({
+      launchAgent: 'chatcode',
+      command: '/opt/my-chatcode --auto',
+      launchConfig: { agentCommand: '/opt/my-chatcode --auto' }
+    } as never)
+    expect(launch.command).toBe('/opt/my-chatcode --auto')
+  })
+
   it('leaves the stock name in place when no extension is installed', () => {
     const home = mkdtempSync(join(tmpdir(), 'chatcode-launch-'))
     roots.push(home)

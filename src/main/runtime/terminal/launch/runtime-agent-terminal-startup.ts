@@ -300,10 +300,14 @@ export function resolveChatCodeLaunchCommand(launch: TerminalCreateOptions): Ter
   }
 }
 
-/** A Command setting (or an override the user saved) is their own program; leave it untouched. */
+/**
+ * A Command setting (or an override the user saved) is their own program; leave it untouched. Only a
+ * leading program token decides this: Orca itself appends flags such as `--auto`, which changed the
+ * whole string and so made the stock command look like an override, skipping the substitution.
+ */
 function hasExplicitChatCodeCommand(launch: TerminalCreateOptions): boolean {
-  const command = launch.launchConfig?.agentCommand?.trim()
-  return Boolean(command && command !== TUI_AGENT_CONFIG.chatcode.launchCmd)
+  const program = launch.launchConfig?.agentCommand?.trim().split(/\s+/)[0]
+  return Boolean(program && program !== TUI_AGENT_CONFIG.chatcode.detectCmd)
 }
 
 function replaceChatCodeExecutable(command: string, binary: string): string {
