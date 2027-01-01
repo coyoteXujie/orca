@@ -164,6 +164,11 @@ jobs:
           test -f "$app/Contents/_CodeSignature/CodeResources"
           # A stock app-update.yml sends every installed copy to upstream releases.
           grep -q 'owner: coyoteXujie' "$app/Contents/Resources/app-update.yml"
+          # The updater also hardcodes feed URLs in main; app-update.yml alone is not enough.
+          if grep -aq 'stablyai/orca/releases' "$app/Contents/Resources/app.asar"; then
+            echo "app.asar still points the updater at upstream stablyai/orca releases" >&2
+            exit 1
+          fi
           echo "signature and update feed look right"
 
       - name: Collect artifacts
