@@ -12,7 +12,8 @@ describe('ChatCode ACP launch spec', () => {
     expect(CHATCODE_LAUNCH_SPEC.env).toEqual({ KILO_ENABLE_QUESTION_TOOL: 'false' })
     expect(CHATCODE_LAUNCH_SPEC.dialect.interactionModes).toEqual({ default: 'code', plan: 'plan' })
     expect(CHATCODE_LAUNCH_SPEC.historyCatchUp).toBe('user-message-id')
-    expect(CHATCODE_LAUNCH_SPEC.loginCommand).toEqual(['chatcode', 'auth', 'login'])
+    // The sign-in line names the extension binary when one is installed, since no `chatcode` is on PATH.
+    expect(CHATCODE_LAUNCH_SPEC.loginCommand.slice(-2)).toEqual(['auth', 'login'])
   })
 
   it('pins chat sessions to the ChatCode XDG store', async () => {

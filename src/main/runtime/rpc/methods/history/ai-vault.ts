@@ -22,6 +22,10 @@ import { hasAppEnvironment } from '../../../../../shared/app-lifecycle/app-envir
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { isWslUncPath } from '../../../../../shared/file-access/wsl-paths'
 import {
+  withInstalledChatCodeCommand,
+  withInstalledChatCodeSearchCommands
+} from '../../../../chatcode/installed-chatcode-command'
+import {
   withInstalledOpenCode2Command,
   withInstalledOpenCode2SearchCommands
 } from '../../../../opencode2/installed-opencode2-command'
@@ -78,7 +82,9 @@ export const AI_VAULT_METHODS = [
             opensChat: (agent) => clientOpensStructuredChatFromHistory(context, agent)
           })
         : finalizeUnprojectedSearchResponse(await search(), transport)
-      return withInstalledOpenCode2SearchCommands(response)
+      return withInstalledChatCodeSearchCommands(
+        await withInstalledOpenCode2SearchCommands(response)
+      )
     }
   }),
   defineMethod({
@@ -220,7 +226,10 @@ export const AI_VAULT_METHODS = [
         return copied
       }
       await prepareAntigravitySlotTerminalResume(args)
-      return withInstalledOpenCode2Command(args, await runtime.prepareAiVaultSessionResume(args))
+      return withInstalledChatCodeCommand(
+        args,
+        await withInstalledOpenCode2Command(args, await runtime.prepareAiVaultSessionResume(args))
+      )
     }
   }),
   defineMethod({

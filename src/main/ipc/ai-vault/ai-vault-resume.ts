@@ -17,6 +17,7 @@ import { tryEnsureStructuredAgentSessionHostForResume } from '../../runtime/agen
 import { copyStructuredChatConversation } from '../../ai-vault/structured-sessions/structured-chat-conversation-copy'
 import { wakeNativeChatTranscriptDistro } from '../../native-chat/transcript-discovery/native-chat-open-wake'
 import { wslDistroForPath } from '../../wsl/filesystem/wsl-unc-access-gate'
+import { withInstalledChatCodeCommand } from '../../chatcode/installed-chatcode-command'
 import { withInstalledOpenCode2Command } from '../../opencode2/installed-opencode2-command'
 import { prepareAiVaultSessionHandoff } from './ai-vault-handoff'
 import type { AiVaultSessionHandoffArgs } from '../../../shared/ai-vault/contracts/ai-vault-session-handoff'
@@ -83,7 +84,10 @@ export async function prepareAiVaultSessionResume(
     return { useRealCodexHome: false }
   }
   if ('copyCommandOnly' in args) {
-    return withInstalledOpenCode2Command(args, { useRealCodexHome: false })
+    return withInstalledChatCodeCommand(
+      args,
+      await withInstalledOpenCode2Command(args, { useRealCodexHome: false })
+    )
   }
   // Resuming a session is a user act: start its stopped distro before the gated transcript reads.
   await wakeNativeChatTranscriptDistro(wslDistroForPath(args.filePath))
@@ -100,8 +104,11 @@ export async function prepareAiVaultSessionResume(
     return copied
   }
   await prepareAntigravitySlotTerminalResume(args, options.getUserDataPath?.())
-  return withInstalledOpenCode2Command(
+  return withInstalledChatCodeCommand(
     args,
-    (await options.prepareSessionResume?.(args)) ?? { useRealCodexHome: false }
+    await withInstalledOpenCode2Command(
+      args,
+      (await options.prepareSessionResume?.(args)) ?? { useRealCodexHome: false }
+    )
   )
 }

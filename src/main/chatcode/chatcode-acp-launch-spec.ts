@@ -15,6 +15,13 @@ import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launc
 import { openCodeForkSessionHistory } from '../opencode/transcripts/opencode-session-history'
 import { chatCodeInstallDirectories, resolveChatCodeBinary } from './chatcode-binary'
 
+/** `chatcode auth login` alone names nothing on PATH; read lazily so an install is picked up. */
+function chatCodeLoginCommand(): string[] {
+  const setup: readonly string[] = agentSessionSetupFor('chatcode')?.loginCommand ?? []
+  const binary = resolveChatCodeBinary()
+  return binary && setup.length > 0 ? [binary, ...setup.slice(1)] : [...setup]
+}
+
 const CHATCODE_CONFIG_LAYOUT: OpenCodeConfigLayout = {
   app: 'chatcode',
   names: ['chatcode.jsonc', 'chatcode.json', 'opencode.jsonc', 'opencode.json'],
@@ -38,7 +45,10 @@ export const CHATCODE_LAUNCH_SPEC: AcpLaunchSpec = {
   // ChatCode's Build mode is `code`; `plan` is its only read-only plan mode.
   dialect: { ...OPENCODE_ACP_DIALECT, interactionModes: { default: 'code', plan: 'plan' } },
   historyCatchUp: 'user-message-id',
-  loginCommand: agentSessionSetupFor('chatcode')?.loginCommand ?? [],
+  // No `chatcode` on PATH: the sign-in line must name the extension binary the launch resolves.
+  get loginCommand() {
+    return chatCodeLoginCommand()
+  },
   account: directoryAccountBinding('XDG_DATA_HOME', (homePath) =>
     join(homePath, '.local', 'share')
   ),

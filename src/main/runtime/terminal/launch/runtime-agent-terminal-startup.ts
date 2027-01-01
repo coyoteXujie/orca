@@ -38,6 +38,10 @@ import {
   resolveQoderTerminalCommand
 } from './qoder-terminal-command-resolution'
 import { resolveStartupShell } from '../../../../shared/agent-launch/startup/tui-agent-startup-shell'
+import { TUI_AGENT_CONFIG } from '../../../../shared/agent-launch/catalog/tui-agent-config'
+import { escapeRegex } from '../../../../shared/text/regex-escaping'
+import { quotePosixShellUnlessPlain } from '../../../../shared/shell/launch/shell-argument-quoting'
+import { resolveChatCodeBinary } from '../../../chatcode/chatcode-binary'
 import { assertTuiAgentLaunchEnabled } from '../../../agent-launch/disabled-agent-launch-refusal'
 import { resolveWslHostAgentLaunchInputs } from './wsl-host-agent-terminal-launch'
 
@@ -139,7 +143,8 @@ export async function resolveAgentTerminalCreateOptions(
     return launch
   }
   const qoderLaunch = await resolveQoderLaunchCommand(launch, workspace, store, runtime)
-  return runtime ? { ...qoderLaunch, launchRuntime: runtime } : qoderLaunch
+  const chatCodeLaunch = resolveChatCodeLaunchCommand(qoderLaunch)
+  return runtime ? { ...chatCodeLaunch, launchRuntime: runtime } : chatCodeLaunch
 }
 
 /** Desktop-selected account env overrides the launch plan; explicit caller env/accountEnv still wins. */
@@ -260,6 +265,50 @@ async function buildRuntimeAgentTerminalStartupOptions(
     // A bare command the user typed stays out of launch accounting, as before.
     ...(opts.startupAgent ? { telemetry: agentStartedTelemetry(agent, opts.launchSource) } : {})
   }
+}
+
+/**
+ * ChatCode's CLI has no `chatcode` on PATH — it lives in a versioned VS Code extension folder — so a
+ * terminal typed `chatcode` would fail. A local launch runs the extension binary instead, and a
+ * launch whose Command setting names a real program keeps it.
+ */
+export function resolveChatCodeLaunchCommand(launch: TerminalCreateOptions): TerminalCreateOptions {
+  if (launch.launchAgent !== 'chatcode' || hasExplicitChatCodeCommand(launch)) {
+    return launch
+  }
+  const binary = resolveChatCodeBinary()
+  if (!binary) {
+    return launch
+  }
+  const quoted = quotePosixShellUnlessPlain(binary)
+  return {
+    ...launch,
+    ...(launch.command
+      ? { command: replaceChatCodeExecutable(launch.command, binary) }
+      : { command: quoted }),
+    ...(launch.launchConfig?.agentCommand
+      ? {
+          launchConfig: {
+            ...launch.launchConfig,
+            agentCommand: replaceChatCodeExecutable(launch.launchConfig.agentCommand, binary)
+          }
+        }
+      : {})
+  }
+}
+
+/** A Command setting (or an override the user saved) is their own program; leave it untouched. */
+function hasExplicitChatCodeCommand(launch: TerminalCreateOptions): boolean {
+  const command = launch.launchConfig?.agentCommand?.trim()
+  return Boolean(command && command !== TUI_AGENT_CONFIG.chatcode.launchCmd)
+}
+
+function replaceChatCodeExecutable(command: string, binary: string): string {
+  const detected = TUI_AGENT_CONFIG.chatcode.detectCmd
+  if (!new RegExp(`^${escapeRegex(detected)}(?=\\s|$)`).test(command)) {
+    return command
+  }
+  return quotePosixShellUnlessPlain(binary) + command.slice(detected.length)
 }
 
 /** Each Qoder agent ships under a primary command and an alias; the launch runs whichever the machine has. */

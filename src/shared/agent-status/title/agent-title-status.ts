@@ -34,8 +34,10 @@ import {
   GROK_WORKING_TITLE,
   type AgentStatus
 } from './agent-title-core'
-import { isChatCodeCliTerminalTitle } from './providers/chatcode-cli-terminal-title'
-import { isDshFamilyTerminalTitle } from './providers/chatcode-cli-terminal-title'
+import {
+  isChatCodeCliTerminalTitle,
+  isDshFamilyTerminalTitle
+} from './providers/chatcode-cli-terminal-title'
 
 import { isOpenCodeNativeTitle } from './providers/opencode-terminal-title'
 import {
