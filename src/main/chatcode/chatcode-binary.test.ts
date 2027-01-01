@@ -98,6 +98,28 @@ describe('chatcode platform filtering', () => {
     expect(found).toEqual([local])
   })
 
+  it('treats a win32 folder as foreign, whose platform name carries digits', () => {
+    const home = extensionRoot()
+    const extensions = join(home, '.vscode', 'extensions')
+    mkdirSync(extensions, { recursive: true })
+    const windows = installExtension(
+      extensions,
+      'chinaunicom-software.yuanjingchatcode-1.2.6-win32-x64'
+    )
+    const target = `${process.platform}-${process.arch === 'arm64' ? 'arm64' : 'x64'}`
+    const local = installExtension(
+      extensions,
+      `chinaunicom-software.yuanjingchatcode-1.2.6-${target}`
+    )
+    expect(windows).not.toBe(local)
+    if (process.platform === 'win32') {
+      // The installed binary name differs; only the ordering matters here.
+      expect(chatCodeBinaries({ env: {}, homePath: home })).toHaveLength(2)
+    } else {
+      expect(chatCodeBinaries({ env: {}, homePath: home })).toEqual([local])
+    }
+  })
+
   it('ranks versions numerically even with a target suffix', () => {
     const home = extensionRoot()
     const extensions = join(home, '.vscode', 'extensions')

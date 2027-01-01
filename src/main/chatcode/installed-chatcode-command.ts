@@ -1,4 +1,7 @@
-import { quotePosixShellUnlessPlain } from '#shared/shell/launch/shell-argument-quoting'
+import {
+  quoteCmdDoubleQuoted,
+  quotePosixShellUnlessPlain
+} from '#shared/shell/launch/shell-argument-quoting'
 import type {
   AiVaultPrepareSessionResumeArgs,
   AiVaultPrepareSessionResumeResult
@@ -20,9 +23,16 @@ function isLocalHit(executionHostId: string | undefined): boolean {
  * Resume therefore reports the extension's own absolute binary, the way OpenCode 2 reports
  * the command its host actually has.
  */
-export function installedChatCodeCommand(): string | undefined {
+export function installedChatCodeCommand(
+  platform: NodeJS.Platform = process.platform
+): string | undefined {
   const binary = resolveChatCodeBinary()
-  return binary ? quotePosixShellUnlessPlain(binary) : undefined
+  if (!binary) {
+    return undefined
+  }
+  // The resume line spells the program for the shell that will run it; cmd.exe keeps the single
+  // quotes of POSIX quoting verbatim and then cannot find the file.
+  return platform === 'win32' ? quoteCmdDoubleQuoted(binary) : quotePosixShellUnlessPlain(binary)
 }
 
 export async function withInstalledChatCodeCommand(

@@ -39,7 +39,8 @@ export type AiVaultCopyCommandRequest = Pick<
   AiVaultSession,
   'filePath' | 'executionHostId' | 'hostPairingRevision'
 > & {
-  agent: 'opencode2'
+  /** Both agents' CLIs live outside PATH, so the copied line must name the installed binary. */
+  agent: 'opencode2' | 'chatcode'
   copyCommandOnly: true
 }
 

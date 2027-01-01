@@ -9,7 +9,9 @@ const EXTENSION_FOLDER = /^chinaunicom-software\.yuanjingchatcode-(.+)$/i
 // Released as `<version>-<platform>-<arch>`, and the extension host keeps a folder for every target
 // it ever installed (a Linux copy pulled in by Settings Sync, an x64 build on Apple silicon), so the
 // newest folder alone can name a binary this machine cannot exec.
-const EXTENSION_TARGET = /^(.*?)-([a-z]+)-(x64|arm64|ia32)$/i
+// `win32` carries digits, so the platform segment cannot be `[a-z]+`: a Windows folder that missed
+// this match went on to outrank the darwin one by its longer release string and was picked.
+const EXTENSION_TARGET = /^(.*?)-([a-z0-9]+)-(x64|arm64|ia32)$/i
 const ARCH_ALIASES: Record<string, readonly string[]> = { arm64: ['arm64', 'aarch64'] }
 const EXTENSION_HOST_FOLDERS = ['.vscode', '.vscode-insiders'] as const
 
