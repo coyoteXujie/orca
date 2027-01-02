@@ -11,6 +11,7 @@ import { ORCA_CLI_BASENAME } from '#shared/cli/orca-cli-invocations'
 import { yieldToEventLoop } from '#shared/concurrency/event-loop-yield'
 import { shellCommands } from './shell-command-splitting'
 import { commandName, commandProgramIndex } from './shell-command-words'
+import { isChatCodeExtensionExecutablePath } from '#shared/agent-status/process/chatcode-extension-command'
 
 export type ResumeInvocation = StructuredAgentResumeInvocation & {
   provider: StructuredAgentId
@@ -78,9 +79,15 @@ function* resumeInvocationSteps(
       : [{ words: command, index: 0, nesting: undefined }]
   // One binary can run the chats of several agents; a resume of it is checked against each.
   const binaries = new Map<string, StructuredAgentRuntimeMetadata[]>()
+  // ChatCode's binary is the extension's `code`, which VS Code also names. It never joins the map
+  // above — a bare `code` proves nothing — and is matched only when its folder names the extension.
+  const extensionBinaryRegistrations: StructuredAgentRuntimeMetadata[] = []
   for (const registration of STRUCTURED_AGENT_RUNTIME_METADATA) {
     for (const name of sessionHistoryBinaryNames(registration.sessionHistory)) {
       binaries.set(name, [...(binaries.get(name) ?? []), registration])
+    }
+    if (registration.sessionHistory.resumeAgents?.includes('chatcode')) {
+      extensionBinaryRegistrations.push(registration)
     }
   }
   // Match programs only; agent names in arguments and prompts cannot resume sessions.
@@ -95,11 +102,17 @@ function* resumeInvocationSteps(
     if (program < 0) {
       continue
     }
-    const binary = commandName(words[program] ?? '')
+    const programWord = words[program] ?? ''
+    const binary = commandName(programWord)
     const teams = words[program + 1] === 'claude-teams' && ORCA_CLI_BASENAME.test(binary)
     const args = words.slice(program + (teams ? 2 : 1))
     const launcherWords = words.slice(0, program)
-    for (const registration of binaries.get(teams ? 'claude' : binary) ?? []) {
+    // ChatCode's binary is the extension's `code`, which VS Code also names: only the folder says which.
+    const registrations = teams
+      ? binaries.get('claude')
+      : (binaries.get(binary) ??
+        (isChatCodeExtensionExecutablePath(programWord) ? extensionBinaryRegistrations : undefined))
+    for (const registration of registrations ?? []) {
       const history = registration.sessionHistory
       const readResume = (words: readonly string[]) =>
         history.parseResumeArgs(
