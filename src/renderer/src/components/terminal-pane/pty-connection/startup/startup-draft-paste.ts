@@ -1,5 +1,5 @@
 import { inspectRuntimeTerminalProcess } from '@/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection'
-import { isAgentForegroundProcess } from '../../../../../../shared/agent-status/process/agent-process-recognition'
+import { isAgentForegroundInspection } from '../../../../../../shared/agent-status/process/agent-process-recognition'
 import { resolveDraftPasteReadyTimeoutMs } from '../../../../../../shared/agent-launch/startup/readiness/draft-paste-ready-timeout'
 import { createDraftPasteReadyScanner } from '../../../../../../shared/agent-launch/startup/readiness/draft-paste-ready-scanner'
 import {
@@ -145,9 +145,10 @@ export function bindStartupDraftPaste(session: StartupDraftPasteSession): void {
       return
     }
     try {
-      const process = await inspectRuntimeTerminalProcess(ptyId)
-      const foreground = process.foregroundProcess?.toLowerCase() ?? ''
-      if (getStartupDraftPtyId() === ptyId && isAgentForegroundProcess(foreground, agent)) {
+      const process = await inspectRuntimeTerminalProcess(ptyId, {
+        includeForegroundCommandLines: true
+      })
+      if (getStartupDraftPtyId() === ptyId && isAgentForegroundInspection(process, agent)) {
         sendStartupDraftPaste()
       }
     } catch {

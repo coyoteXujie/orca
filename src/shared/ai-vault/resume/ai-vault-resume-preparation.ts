@@ -35,12 +35,15 @@ export type AiVaultPrepareChatForkArgs = {
 }
 
 /** Omit codexHome so even older hosts that strip unknown fields reject this as a resume. */
+/** Agents whose CLI is outside PATH, so a copied line must name the installed binary. */
+export const AI_VAULT_COPY_COMMAND_AGENTS = ['opencode2', 'chatcode'] as const
+
 export type AiVaultCopyCommandRequest = Pick<
   AiVaultSession,
   'filePath' | 'executionHostId' | 'hostPairingRevision'
 > & {
   /** Both agents' CLIs live outside PATH, so the copied line must name the installed binary. */
-  agent: 'opencode2' | 'chatcode'
+  agent: (typeof AI_VAULT_COPY_COMMAND_AGENTS)[number]
   copyCommandOnly: true
 }
 

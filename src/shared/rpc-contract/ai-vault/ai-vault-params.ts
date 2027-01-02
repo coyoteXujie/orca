@@ -8,6 +8,7 @@ import {
   AI_VAULT_SESSION_TITLE_REQUEST_MAX_COUNT,
   AI_VAULT_TITLE_AGENTS
 } from '../../ai-vault/contracts/ai-vault-session-title'
+import { AI_VAULT_COPY_COMMAND_AGENTS } from '../../ai-vault/resume/ai-vault-resume-preparation'
 
 // Bound discovery input; scopePaths are host-local match prefixes, never traversal paths.
 export const AI_VAULT_SCOPE_PATH_MAX_LENGTH = 4096
@@ -83,7 +84,8 @@ export const AiVaultPrepareSessionResumeParams = lazyZodSchema(() =>
     AiVaultRowResumeParams,
     z
       .object({
-        agent: z.literal('opencode2'),
+        // Only agents whose CLI lives outside PATH carry an installed-binary copy command.
+        agent: z.enum(AI_VAULT_COPY_COMMAND_AGENTS),
         filePath: z.string().min(1).max(AI_VAULT_SCOPE_PATH_MAX_LENGTH),
         executionHostId: z.string(),
         copyCommandOnly: z.literal(true)

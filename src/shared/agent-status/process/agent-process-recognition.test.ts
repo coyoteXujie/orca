@@ -10,7 +10,14 @@ it.each([
   ['pwsh -NoProfile -ExecutionPolicy Bypass -File C:\\bin\\claude.ps1', 'claude'],
   ['sh - /usr/local/bin/claude', 'claude'],
   ['bash -oe pipefail /usr/local/bin/claude', 'claude'],
-  ['python3 -I -c import hermes_bootstrap; hermes_bootstrap.main()', 'hermes']
+  ['python3 -I -c import hermes_bootstrap; hermes_bootstrap.main()', 'hermes'],
+  // ChatCode's CLI is a VS Code extension's `bin/code`; `code` alone also names VS Code, so the path decides.
+  [
+    '/Users/me/.vscode/extensions/chinaunicom-software.yuanjingchatcode-1.2.6-darwin-arm64/bin/code --auto',
+    'chatcode'
+  ],
+  ['/usr/local/bin/code --auto', null],
+  ['/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code', null]
 ])('reads only the interpreter entrypoint of %s', (commandLine, agent) => {
   expect(recognizeAgentProcessFromCommandLine(commandLine)?.agent ?? null).toBe(agent)
 })

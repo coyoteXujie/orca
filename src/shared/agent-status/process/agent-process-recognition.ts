@@ -19,6 +19,7 @@ import {
 } from './agent-command-line-entrypoint'
 import { isFreshOmpLaunchCommand } from '../../agent-launch/startup/omp-fresh-launch'
 import { unwrapCodexStartupImageCommand } from '../../agent-launch/startup/codex-startup-image-command'
+import { isChatCodeExtensionExecutablePath } from './chatcode-extension-command'
 
 export type RecognizedAgentProcess = { agent: TerminalAgent; processName: string }
 
@@ -209,6 +210,26 @@ export function isAgentForegroundProcess(
   )
 }
 
+/**
+ * The same verdict when the host also reported the foreground argv. An agent whose launch
+ * executable does not name it — ChatCode runs the extension's `bin/code`, which is VS Code's
+ * executable name too — is only provable from that argv, so a bare name would refuse it forever.
+ */
+export function isAgentForegroundInspection(
+  inspection: {
+    foregroundProcess?: string | null
+    foregroundCommandLines?: readonly string[] | null
+  },
+  agent: TuiAgent
+): boolean {
+  if (isAgentForegroundProcess(inspection.foregroundProcess, agent)) {
+    return true
+  }
+  return (inspection.foregroundCommandLines ?? []).some(
+    (commandLine) => recognizeAgentProcessFromCommandLine(commandLine)?.agent === agent
+  )
+}
+
 export function recognizeAgentProcess(
   processName: string | null | undefined
 ): RecognizedAgentProcess | null {
@@ -233,6 +254,11 @@ export function recognizeAgentProcessFromCommandLine(
   const tokens = commandTokens[0] === '&' ? commandTokens.slice(1) : commandTokens
   const firstNormalized = normalizeProcessName(tokens[0])
   let direct = recognizedAgentForProcess(firstNormalized)
+  // Orca launches ChatCode's extension binary, whose name is `code` and so names VS Code too; only the
+  // extension folder in the path says which one this is.
+  if (!direct && isChatCodeExtensionExecutablePath(tokens[0])) {
+    direct = { agent: 'chatcode', processName: 'code' }
+  }
   // A native install can exec its numeric target. Only a live terminal group can prove ownership.
   if (
     !direct &&

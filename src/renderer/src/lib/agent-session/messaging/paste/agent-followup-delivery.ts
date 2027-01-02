@@ -2,7 +2,7 @@ import { inspectRuntimeTerminalProcess } from '@/runtime/hosted-terminals/inspec
 import { pasteDraftToAgentPtyWhenReady } from '@/lib/agent-session/messaging/paste/agent-paste-draft'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import {
-  isAgentForegroundProcess,
+  isAgentForegroundInspection,
   isAgentForegroundWrapperProcess
 } from '../../../../../../shared/agent-status/process/agent-process-recognition'
 import { isShellProcess } from '../../../../../../shared/agent-status/process/shell-process-detection'
@@ -51,11 +51,13 @@ async function agentHoldsPty(
   acceptWrapper: boolean
 ): Promise<boolean> {
   try {
-    const process = await inspectRuntimeTerminalProcess(ptyId)
+    const process = await inspectRuntimeTerminalProcess(ptyId, {
+      includeForegroundCommandLines: true
+    })
     const foreground = process.foregroundProcess?.toLowerCase() ?? ''
     // Wrapped agents may expose only python/node comm locally or over SSH; require a known wrapper plus a live non-shell child.
     return (
-      isAgentForegroundProcess(foreground, agent) ||
+      isAgentForegroundInspection(process, agent) ||
       (acceptWrapper &&
         isAgentForegroundWrapperProcess(foreground) &&
         !isShellProcess(foreground) &&

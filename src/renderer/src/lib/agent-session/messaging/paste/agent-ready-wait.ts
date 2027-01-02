@@ -1,6 +1,6 @@
 import { detectAgentStatusFromTitle } from '../../../../../../shared/agent-status/title/agent-title-status'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
-import { isAgentForegroundProcess } from '../../../../../../shared/agent-status/process/agent-process-recognition'
+import { isAgentForegroundInspection } from '../../../../../../shared/agent-status/process/agent-process-recognition'
 import { isShellProcess } from '../../../../../../shared/agent-status/process/shell-process-detection'
 import { useAppStore } from '@/store/index'
 import { inspectRuntimeTerminalProcess } from '@/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection'
@@ -72,9 +72,11 @@ export async function waitForAgentReady(
     }
 
     try {
-      const process = await inspectRuntimeTerminalProcess(ptyId)
+      const process = await inspectRuntimeTerminalProcess(ptyId, {
+        includeForegroundCommandLines: true
+      })
       const foreground = process.foregroundProcess?.toLowerCase() ?? ''
-      if (isAgentForegroundProcess(foreground, agent)) {
+      if (isAgentForegroundInspection(process, agent)) {
         return { ready: true, reason: 'foreground-match' }
       }
 
