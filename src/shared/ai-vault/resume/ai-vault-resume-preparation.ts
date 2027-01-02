@@ -38,12 +38,19 @@ export type AiVaultPrepareChatForkArgs = {
 /** Agents whose CLI is outside PATH, so a copied line must name the installed binary. */
 export const AI_VAULT_COPY_COMMAND_AGENTS = ['opencode2', 'chatcode'] as const
 
+export type AiVaultCopyCommandAgent = (typeof AI_VAULT_COPY_COMMAND_AGENTS)[number]
+
+/** The host alone can spell these resume commands; everything else uses the scanned one. */
+export function carriesInstalledCopyCommand(agent: AiVaultAgent): agent is AiVaultCopyCommandAgent {
+  return (AI_VAULT_COPY_COMMAND_AGENTS as readonly AiVaultAgent[]).includes(agent)
+}
+
 export type AiVaultCopyCommandRequest = Pick<
   AiVaultSession,
   'filePath' | 'executionHostId' | 'hostPairingRevision'
 > & {
   /** Both agents' CLIs live outside PATH, so the copied line must name the installed binary. */
-  agent: (typeof AI_VAULT_COPY_COMMAND_AGENTS)[number]
+  agent: AiVaultCopyCommandAgent
   copyCommandOnly: true
 }
 

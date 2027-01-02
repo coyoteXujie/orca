@@ -5,6 +5,7 @@ import type { AiVaultSession } from '../../../../../../shared/ai-vault/contracts
 import { withTimeout } from '../../../../../../shared/concurrency/promise-timeout-fallback'
 import {
   AI_VAULT_COPY_COMMAND_TIMEOUT_MS,
+  carriesInstalledCopyCommand,
   type AiVaultPrepareSessionResumeArgs,
   type AiVaultPrepareChatForkArgs,
   type AiVaultPrepareSessionResumeRequest,
@@ -47,7 +48,8 @@ export async function prepareAiVaultSessionForCopy(
 ): Promise<AiVaultSession> {
   const host = parseRoutableExecutionHostId(session.executionHostId)
   const clientCommand = host?.kind !== 'runtime' && commandOverride?.trim()
-  if (session.agent !== 'opencode2' || clientCommand) {
+  // Both agents' CLIs live outside PATH: the host has to name the binary its own machine installed.
+  if (!carriesInstalledCopyCommand(session.agent) || clientCommand) {
     return prepareAiVaultSessionForResume(session)
   }
   if (!host || host.kind === 'ssh') {
