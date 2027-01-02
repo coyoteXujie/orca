@@ -13,6 +13,7 @@ import { runtimeHostPlatform } from '@/runtime/hosted-terminals/identity/pty-own
 import {
   agentSessionInstallCommand,
   agentSessionSignInCommand,
+  agentSessionSignInCommandForProgram,
   agentSessionSignInDisplayCommand
 } from '../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import type { AgentJournalRenderItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
@@ -189,17 +190,31 @@ function useNativeChatSignIn(
       ? settings?.agentCmdOverrides?.[input.agent]
       : undefined
   )
-  const signInOptions = {
-    // The saved account signs in by itself, leaving the terminal to rows that ran on the system login.
-    account: accountId ? 'system' : input.account,
-    remote: input.target.kind !== 'local',
-    shell,
-    commandOverride,
-    platform: input.target.kind === 'local' ? getRendererAppPlatform() : undefined
-  }
+  const signInOptions = useMemo(
+    () => ({
+      // The saved account signs in by itself, leaving the terminal to rows that ran on the system login.
+      account: accountId ? ('system' as const) : input.account,
+      remote: input.target.kind !== 'local',
+      shell,
+      commandOverride,
+      platform: input.target.kind === 'local' ? getRendererAppPlatform() : undefined
+    }),
+    [accountId, commandOverride, input.account, input.target.kind, shell]
+  )
   const command = agentSessionSignInCommand(input.agent, signInOptions)
   const displayCommand = agentSessionSignInDisplayCommand(input.agent, signInOptions)
-  const viaTerminal = useNativeChatTerminalSignIn(input, terminal, command, displayCommand)
+  // ChatCode's CLI lives in a versioned VS Code folder, so only the host can name it.
+  const rewriteForProgram = useCallback(
+    (program: string) => agentSessionSignInCommandForProgram(input.agent, program, signInOptions),
+    [input.agent, signInOptions]
+  )
+  const viaTerminal = useNativeChatTerminalSignIn(
+    input,
+    terminal,
+    command,
+    displayCommand,
+    rewriteForProgram
+  )
   // A managed account owns sign-in: a terminal login after it succeeds would sign in another account.
   return accountId
     ? { signIn: managed, ...(input.agent === 'claude' ? { systemSignIn: viaTerminal } : {}) }

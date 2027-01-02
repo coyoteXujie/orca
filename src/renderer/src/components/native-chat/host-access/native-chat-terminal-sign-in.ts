@@ -22,24 +22,47 @@ export async function readNativeChatSignInEnv(
   sessionId: string,
   agent: string
 ): Promise<Record<string, string> | undefined> {
+  return (await readNativeChatSignInSetup(target, sessionId, agent)).env
+}
+
+type SignInSetup = { env: Record<string, string>; program?: string }
+
+/** The setup read behind a sign-in: the terminal's env and the host's resolved program, if any. */
+async function readNativeChatSignInSetup(
+  target: RuntimeClientTarget,
+  sessionId: string,
+  agent: string
+): Promise<{ env: Record<string, string> | undefined; program?: string }> {
   // An older host has no such read; its sign-in uses the terminal's own home, as before.
-  const pinned = await withTimeout(
+  const answer = await withTimeout(
     callStructuredAgentSession(target, 'agentSession.signInEnv', {
       sessionId
     }).then(
-      (answer): Record<string, string> | undefined => answer.env,
-      (error: unknown) => {
+      (value): SignInSetup => value,
+      (error: unknown): SignInSetup => {
         if (!isMethodMissing(error, HOSTS_BEFORE.v1_4_292)) {
           console.warn('[native-chat] sign-in opens without the chat account home', error)
         }
-        return undefined
+        return { env: {} }
       }
     ),
     NATIVE_CHAT_SIGN_IN_ENV_TIMEOUT_MS,
     undefined
   )
-  const env = { ...agentSessionSignInEnv(agent), ...pinned }
-  return Object.keys(env).length > 0 ? env : undefined
+  const env = { ...agentSessionSignInEnv(agent), ...answer?.env }
+  return {
+    env: Object.keys(env).length > 0 ? env : undefined,
+    ...(answer?.program ? { program: answer.program } : {})
+  }
+}
+
+/** The program this chat's host launches `agent` with, when it is not the stock name on PATH. */
+export function readNativeChatSignInProgram(
+  target: RuntimeClientTarget,
+  sessionId: string,
+  agent: string
+): Promise<string | undefined> {
+  return readNativeChatSignInSetup(target, sessionId, agent).then((setup) => setup.program)
 }
 
 /** Whether the sign-in terminal runs in WSL on a Windows host. The host's account home is a Windows
@@ -75,7 +98,9 @@ export function useNativeChatTerminalSignIn(
   },
   terminal: NativeChatHostCommandTerminal | null,
   command: string | null,
-  displayCommand: string | null
+  displayCommand: string | null,
+  /** Rewrites the line for the program the host resolved, when the agent's CLI is not on PATH. */
+  rewriteForProgram?: (program: string) => string | null
 ): NativeChatSignIn | null {
   const { agent, sessionId, target, worktreeId } = input
   return useMemo(
@@ -83,15 +108,23 @@ export function useNativeChatTerminalSignIn(
       command && terminal
         ? {
             signingIn: terminal.opening,
-            signIn: () =>
-              void terminal.open(command, () =>
-                worktreeId !== null && nativeChatSignInRunsInWsl(target, worktreeId)
+            signIn: () => {
+              const inWsl = worktreeId !== null && nativeChatSignInRunsInWsl(target, worktreeId)
+              const env = () =>
+                inWsl
                   ? Promise.resolve(agentSessionSignInEnv(agent))
                   : readNativeChatSignInEnv(target, sessionId, agent)
-              ),
+              // The host knows the program its own launch runs; the stock name may be nothing there.
+              const line = rewriteForProgram
+                ? readNativeChatSignInProgram(target, sessionId, agent)
+                    .catch(() => undefined)
+                    .then((program) => (program ? rewriteForProgram(program) : null) ?? command)
+                : Promise.resolve(command)
+              void line.then((resolved) => terminal.open(resolved, env))
+            },
             loginCommand: displayCommand ?? command
           }
         : null,
-    [agent, sessionId, target, worktreeId, command, displayCommand, terminal]
+    [agent, sessionId, target, worktreeId, command, displayCommand, rewriteForProgram, terminal]
   )
 }

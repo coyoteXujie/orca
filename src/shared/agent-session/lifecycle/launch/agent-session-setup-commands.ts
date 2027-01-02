@@ -246,8 +246,40 @@ function signInStockArgv(
       : entry.loginCommand
 }
 
-/** `agentSession.signInEnv`: the account home the chat's launch pins, for its sign-in terminal. */
-export type AgentSessionSignInEnv = { env: Record<string, string> }
+/** `agentSession.signInEnv`: the account home the chat's launch pins, for its sign-in terminal, and
+ *  the program that host's own launch resolves — the only way to name a CLI that ships outside PATH.
+ *  Older hosts omit `program`, leaving the stock name. */
+export type AgentSessionSignInEnv = { env: Record<string, string>; program?: string }
+
+/** The same sign-in line with `program` in place of the stock CLI name, for a host that resolved one. */
+export function agentSessionSignInCommandForProgram(
+  agent: string | undefined,
+  program: string,
+  options: {
+    account?: AgentSessionAccountKind
+    remote: boolean
+    shell?: AgentStartupShell | null
+    commandOverride?: string
+    platform?: NodeJS.Platform
+  }
+): string | null {
+  const entry = agentSessionSetupFor(agent)
+  if (!entry || (options.account === 'managed' && entry.agent !== 'claude')) {
+    return null
+  }
+  const argv = signInStockArgv(entry, options)
+  // A resolved program stands in for the stock name only: the rest of the line is the agent's own.
+  if (argv.length === 0 || argv[0] === program) {
+    return agentSessionSignInCommand(agent, options)
+  }
+  const head = resolveSignInOverrideHead(options)
+  const effectiveHead = isStockSignInProgramOnly(head, argv[0], options.shell) ? null : head
+  return renderSignInArgv(
+    [...(effectiveHead ?? [program]), ...argv.slice(1)],
+    options.shell,
+    'line'
+  )
+}
 
 /** What the sign-in terminal adds to its environment, e.g. so a self-updating CLI doesn't update. */
 export function agentSessionSignInEnv(

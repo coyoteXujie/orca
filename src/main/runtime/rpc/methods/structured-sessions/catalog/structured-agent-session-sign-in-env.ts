@@ -3,12 +3,17 @@ import {
   type AgentSessionAccountHome
 } from '../../../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { isAgentSessionHandleProvider } from '../../../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
-import type { AgentSessionSignInEnv } from '../../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
+import {
+  agentSessionSetupFor,
+  type AgentSessionSignInEnv
+} from '../../../../../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import { isNativeLocalLocation } from '../../../../../../shared/execution-host/execution-host'
 import { OptionsParams } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-core-params'
 import { acpLaunchSpecForAccount } from '../../../../../acp/launch/acp-launch-command'
 import { acpLaunchSpecFor } from '../../../../../agent-acp/acp-launch-registry'
 import { structuredAgentSettingsEnv } from '../../../../agent-session/environment/structured-agent-launch-env'
+import { structuredAgentRuntimeMetadata } from '../../../../agent-session/installation/structured-agent-runtime-metadata'
+import { resolveHostStructuredAgentLaunchEnvironment } from '../../../../agent-session/launch/structured-agent-launch-support'
 import { defineMethod } from '../../../core'
 import { requireInstalledStructuredHost } from '../creation/structured-agent-session-gate'
 
@@ -54,6 +59,26 @@ export function agentSessionSignInAccountEnv(
   return env
 }
 
+/** The program this host's own launch of `agent` runs, when it is not the stock name the sign-in
+ *  table spells. ChatCode ships its CLI inside a VS Code extension, so `chatcode` names nothing. */
+async function resolvedSignInProgram(
+  agent: string,
+  settings: Parameters<typeof resolveHostStructuredAgentLaunchEnvironment>[1]
+): Promise<string | undefined> {
+  const resolve = structuredAgentRuntimeMetadata(agent)?.chatProgram?.resolve
+  if (!resolve) {
+    return undefined
+  }
+  const env = await resolveHostStructuredAgentLaunchEnvironment(agent, settings)
+  const resolved = await Promise.resolve(resolve(env, settings)).catch(() => null)
+  // A Command setting with leading args is the user's line; the stock name already covers it.
+  if (!resolved || resolved.prefixArgs.length > 0) {
+    return undefined
+  }
+  const stock = agentSessionSetupFor(agent)?.loginCommand[0]
+  return stock !== undefined && resolved.command !== stock ? resolved.command : undefined
+}
+
 export const STRUCTURED_AGENT_SESSION_SIGN_IN_ENV_METHODS = [
   defineMethod({
     name: 'agentSession.signInEnv',
@@ -76,12 +101,14 @@ export const STRUCTURED_AGENT_SESSION_SIGN_IN_ENV_METHODS = [
       const home =
         (await host.deps.launchAccountHome?.(saved).catch(() => null)) ?? saved.accountHome
       const settings = ctx.runtime.parts.host.requireStore().getSettings()
+      const program = await resolvedSignInProgram(saved.provider, settings).catch(() => undefined)
       return {
         env: agentSessionSignInAccountEnv(
           saved.provider,
           home,
           structuredAgentSettingsEnv(saved.provider, settings)
-        )
+        ),
+        ...(program ? { program } : {})
       }
     }
   })
